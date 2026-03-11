@@ -685,7 +685,7 @@ function create_app() {
     )
     .all(METHOD_NOT_ALLOWED);
 
-  app.route('/users/:userId/suspended')
+  app.route('/users/:userId(\\d+)/suspended')
     .patch(
       requireAuth,
       requireRole('admin'),
@@ -1061,7 +1061,7 @@ function create_app() {
     )
     .all(METHOD_NOT_ALLOWED);
 
-  app.route('/businesses/:businessId')
+  app.route('/businesses/:businessId(\\d+)')
     .get(
       optionalAuth,
       asyncHandler(async (req, res, next) => {
@@ -1096,7 +1096,7 @@ function create_app() {
       METHOD_NOT_ALLOWED(req, res);
     });
 
-  app.route('/businesses/:businessId/verified')
+  app.route('/businesses/:businessId(\\d+)/verified')
     .patch(
       requireAuth,
       requireRole('admin'),
@@ -1319,8 +1319,8 @@ function create_app() {
           sendError(res, 400, payloadErr);
           return;
         }
-        if (!isValidEmail(req.body.email)) {
-          sendError(res, 400, 'Invalid email.');
+        if (typeof req.body.email !== 'string') {
+          sendError(res, 400, 'email must be a string.');
           return;
         }
         if (req.body.password !== undefined && !isValidPassword(req.body.password)) {
@@ -1332,7 +1332,7 @@ function create_app() {
           where: { reset_token: req.params.resetToken },
         });
         if (!account || account.reset_used) {
-          sendError(res, 404, 'Reset token not found.');
+          sendError(res, 401, 'Unauthorized');
           return;
         }
         if (!account.reset_expiresAt || req.now > new Date(account.reset_expiresAt)) {
@@ -1354,12 +1354,17 @@ function create_app() {
           updateData.password_hash = await bcrypt.hash(req.body.password, 10);
         }
 
-        await prisma.account.update({
+        const updated = await prisma.account.update({
           where: { id: account.id },
           data: updateData,
         });
 
-        res.json({});
+        res.json({
+          id: updated.id,
+          email: updated.email,
+          role: updated.role,
+          activated: updated.activated,
+        });
       })
     )
     .all(METHOD_NOT_ALLOWED);
@@ -1539,7 +1544,7 @@ function create_app() {
     )
     .all(METHOD_NOT_ALLOWED);
 
-  app.route('/position-types/:positionTypeId')
+  app.route('/position-types/:positionTypeId(\\d+)')
     .patch(
       requireAuth,
       requireRole('admin'),
@@ -1860,7 +1865,7 @@ function create_app() {
     )
     .all(METHOD_NOT_ALLOWED);
 
-  app.route('/qualifications/:qualificationId')
+  app.route('/qualifications/:qualificationId(\\d+)')
     .get(
       requireAuth,
       requireRole('admin', 'regular', 'business'),
@@ -2121,7 +2126,7 @@ function create_app() {
     )
     .all(METHOD_NOT_ALLOWED);
 
-  app.route('/qualifications/:qualificationId/document')
+  app.route('/qualifications/:qualificationId(\\d+)/document')
     .put(
       requireAuth,
       requireRole('regular'),
@@ -2543,7 +2548,7 @@ function create_app() {
     )
     .all(METHOD_NOT_ALLOWED);
 
-  app.route('/businesses/me/jobs/:jobId')
+  app.route('/businesses/me/jobs/:jobId(\\d+)')
     .patch(
       requireAuth,
       requireRole('business'),
@@ -2728,7 +2733,7 @@ function create_app() {
     )
     .all(METHOD_NOT_ALLOWED);
 
-  app.route('/jobs/:jobId')
+  app.route('/jobs/:jobId(\\d+)')
     .get(
       requireAuth,
       requireRole('regular', 'business'),
@@ -2809,7 +2814,7 @@ function create_app() {
     )
     .all(METHOD_NOT_ALLOWED);
 
-  app.route('/jobs/:jobId/no-show')
+  app.route('/jobs/:jobId(\\d+)/no-show')
     .patch(
       requireAuth,
       requireRole('business'),
@@ -2860,7 +2865,7 @@ function create_app() {
     )
     .all(METHOD_NOT_ALLOWED);
 
-  app.route('/jobs/:jobId/interested')
+  app.route('/jobs/:jobId(\\d+)/interested')
     .patch(
       requireAuth,
       requireRole('regular'),
@@ -3113,7 +3118,7 @@ function create_app() {
     )
     .all(METHOD_NOT_ALLOWED);
 
-  app.route('/jobs/:jobId/candidates')
+  app.route('/jobs/:jobId(\\d+)/candidates')
     .get(
       requireAuth,
       requireRole('business'),
@@ -3181,7 +3186,7 @@ function create_app() {
     )
     .all(METHOD_NOT_ALLOWED);
 
-  app.route('/jobs/:jobId/candidates/:userId')
+  app.route('/jobs/:jobId(\\d+)/candidates/:userId(\\d+)')
     .get(
       requireAuth,
       requireRole('business'),
@@ -3277,7 +3282,7 @@ function create_app() {
     )
     .all(METHOD_NOT_ALLOWED);
 
-  app.route('/jobs/:jobId/candidates/:userId/interested')
+  app.route('/jobs/:jobId(\\d+)/candidates/:userId(\\d+)/interested')
     .patch(
       requireAuth,
       requireRole('business'),
@@ -3379,7 +3384,7 @@ function create_app() {
     )
     .all(METHOD_NOT_ALLOWED);
 
-  app.route('/jobs/:jobId/interests')
+  app.route('/jobs/:jobId(\\d+)/interests')
     .get(
       requireAuth,
       requireRole('business'),
