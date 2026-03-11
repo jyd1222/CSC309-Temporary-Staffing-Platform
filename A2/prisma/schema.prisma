@@ -6,3 +6,38 @@ datasource db {
 generator client {
   provider = "prisma-client-js"
 }
+
+
+model Account {
+  id Int @id @default(autoincrement())
+  email String @unique
+  password String
+  phoneNumber String @default("")
+  postalAddress String @default("")
+  user User?
+  business Business?
+  administrator Administrator?
+  activated Boolean @default(false)
+  role String 
+  createdAt DateTime @default(now())
+  expiresAt DateTime?
+  resetToken String @default(uuid())
+}
+
+model User {
+  firstName String
+  lastName String
+  birthday String @default("1970-01-01")
+  accountId Int @id
+  linkedAccount Account @relation(fields: [accountId], references:[id])
+}
+
+model Business {
+  accountId Int @id
+  linkedAccount Account @relation(fields: [accountId], references:[id])
+}
+model Administrator {
+  utorid String
+  accountId Int @id
+  linkedAccount Account @relation(fields: [accountId], references:[id])
+}
