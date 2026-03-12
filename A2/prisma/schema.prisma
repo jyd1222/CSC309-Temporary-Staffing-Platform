@@ -18,6 +18,7 @@ model Account {
   business Business?
   administrator Administrator?
   activated Boolean @default(false)
+  suspended Boolean @default(false)
   role String 
   createdAt DateTime @default(now())
   expiresAt DateTime?
@@ -28,6 +29,10 @@ model User {
   firstName String
   lastName String
   birthday String @default("1970-01-01")
+  avatar String?
+  resume String?
+  available Boolean
+  biography String
   accountId Int @id
   linkedAccount Account @relation(fields: [accountId], references:[id])
 }
