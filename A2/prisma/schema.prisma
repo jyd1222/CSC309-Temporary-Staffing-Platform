@@ -35,7 +35,7 @@ model User {
   biography String  @default("")
   accountId Int @id
   linkedAccount Account @relation(fields: [accountId], references:[id])
-  filledJobs Job[] @relation("FilledJobs")
+  filledJobs Job[] @relation("jobsDone")
   interests Interest[]
   qualifications Qualification[]
   lastSeen DateTime @default(now())
@@ -76,7 +76,7 @@ model Job {
   businessId Int 
   linkedBusiness Business @relation(fields: [businessId], references:[accountId])
   workerId Int?
-  worker User? @relation("FilledJobs", fields: [workerId], references: [accountId])
+  worker User? @relation("jobsDone", fields: [workerId], references: [accountId])
   minSalary Int
   maxSalary Int
   startTime DateTime

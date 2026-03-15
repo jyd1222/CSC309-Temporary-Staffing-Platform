@@ -134,7 +134,8 @@ router.route("/:userId/suspended")
         }
         const user = await prisma.account.findUnique({where:{id: userId}});
         if (!user || user.role !== "regular") {
-            res.status(400).json({message:"User doesn't exist"});
+            res.status(404).json({message:"User doesn't exist"});
+            return;
         }
         const update = await prisma.account.update({
             where: {id: userId},
@@ -168,6 +169,7 @@ router.route("/me")
         /////
         //// TODO: SYSTEM AVAILABILITY STUFF FOR user available ONLY CHANGE REPORT JSON.
         ////
+        const aval = user.user.available && (now - user.user.lastSeen) < time;
         res.status(200).json({
             id: user.id,
             first_name: user.user.firstName,
@@ -175,7 +177,7 @@ router.route("/me")
             email: user.email,
             activated: user.activated,
             suspended: user.suspended,
-            available: user.user.available,
+            available: aval,
             role: user.role,
             phone_number: user.phoneNumber,
             postal_address: user.postalAddress,
