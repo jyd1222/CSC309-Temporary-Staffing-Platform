@@ -11,11 +11,21 @@ function create_app() {
     app.use(express.json());
     const userRouter = require("./user");
     const {router: authRouter, auth, adminCheck} = require("./auth");
+    const negotiationRouter = require("./negotiation");
+    const positionTypeRouter = require("./positionType");
+    const businessRouter = require("./business");
+    const jobsRouter = require("./jobs");
+    const qualificationsRouter = require("./qualifications");
+    const systemRouter = require("./systemRouter");
 
-    
     app.use("/auth",authRouter);
     app.use("/users", userRouter);
-
+    app.use("/negotiations", negotiationRouter);
+    app.use("/position-types", positionTypeRouter);
+    app.use("/businesses", businessRouter);
+    app.use("/jobs", jobsRouter);
+    app.use("/qualifications", qualificationsRouter);
+    app.use("/system", systemRouter);
 
     app.use((req, res) => {
         res.status(404).json({message: "Not Found."});

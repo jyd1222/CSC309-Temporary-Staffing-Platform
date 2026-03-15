@@ -1,0 +1,30 @@
+const { Router } = require("express");
+const { PrismaClient } = require("@prisma/client");
+const prisma = new PrismaClient();
+
+const router = Router();
+const {auth, userCheck} = require("./auth");
+
+router.route("/")
+    .post(auth, userCheck, async (req, res) => {
+        const {interest_id} = req.body;
+        if (!interest_id) {
+            res.status(400).json({message: "Request missing interest id."});
+            return;
+        }
+        const numId = parseInt(numId);
+        if (isNaN(numId)) {
+            res.status(400).json({message: "Pass in an integer for numId"});
+            return;
+        }
+        const grabbedInterest = await prisma.interest.findUnique({where: {id: interest_id}});
+        if (!grabbedInterest) {
+            res.status(400).json({message: "Interest object does not exist"});
+            return;
+        }
+        
+
+    })
+    .all((req, res) => {
+        res.status(405).json({message: "Method Not Allowed"});
+    });

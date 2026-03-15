@@ -35,6 +35,7 @@ model User {
   biography String
   accountId Int @id
   linkedAccount Account @relation(fields: [accountId], references:[id])
+  currInterest Interest?
 }
 
 model Business {
@@ -45,4 +46,34 @@ model Administrator {
   utorid String
   accountId Int @id
   linkedAccount Account @relation(fields: [accountId], references:[id])
+}
+
+model PositionType {
+  id Int @id @default(increment())
+  name String
+  description String
+  hidden Boolean
+}
+
+model Job {
+  id Int @id @default(increment())
+  status String
+  positionType PositionType
+  businessId Int 
+  linkedBusiness Business @relation(fields: [businessId], references:[accountId])
+  minSalary Int
+  maxSalary Int
+  startTime DateTime
+  endTime DateTime
+  updatedAt DateTime
+  currInterest Interest?
+}
+
+model Interest {
+  id Int @id @default(increment())
+  mutual Boolean
+  jobId Int @unique
+  linkedJob Job @relation(fields: [jobId], references: [id])
+  userId Int @unique
+  linkedUser User @relation(fields: [userId], references: [accountId])
 }

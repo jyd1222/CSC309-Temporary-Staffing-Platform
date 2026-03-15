@@ -18,6 +18,14 @@ const auth = async (req, res, next) => {
         res.status(401).json({message:"Unauthorized"});
     }
 };
+const userCheck = async (req, res, next) => {
+    // this is bad but im too lazy
+    if (req.user.role === "administrator") {
+        res.status(404).json({message: "User is neither the business nor the candidate."});
+        return;
+    }
+    next();
+}
 const adminCheck = async (req, res, next) => {
     // already signed with role. NO DB CALL NEEded.
     if (req.user.role !== "administrator") {
