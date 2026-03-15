@@ -22,7 +22,7 @@ model Account {
   role String 
   createdAt DateTime @default(now())
   expiresAt DateTime?
-  resetToken String @default(uuid())
+  resetToken String?
 }
 
 model User {
@@ -31,16 +31,27 @@ model User {
   birthday String @default("1970-01-01")
   avatar String?
   resume String?
-  available Boolean
-  biography String
+  available Boolean @default(false)
+  biography String  @default("")
   accountId Int @id
   linkedAccount Account @relation(fields: [accountId], references:[id])
-  currInterest Interest?
+  filledJobs Job[] @relation("FilledJobs")
+  interests Interest[]
+  qualifications Qualification[]
+  lastSeen DateTime @default(now())
 }
 
 model Business {
+  name String
+  ownerName String
+  avatar String?
+  biography String @default("")
+  verified Boolean @default(false)
+  jobPostings Job[]
   accountId Int @id
   linkedAccount Account @relation(fields: [accountId], references:[id])
+  locationLong Float
+  locationLat Float
 }
 model Administrator {
   utorid String
@@ -49,31 +60,68 @@ model Administrator {
 }
 
 model PositionType {
-  id Int @id @default(increment())
+  id Int @id @default(autoincrement())
   name String
   description String
   hidden Boolean
+  jobs Job[]
+  qualifications Qualification[]
 }
 
 model Job {
-  id Int @id @default(increment())
-  status String
-  positionType PositionType
+  id Int @id @default(autoincrement())
+  status String @default("open")
+  positionTypeId Int
+  positionType PositionType @relation(fields: [positionTypeId], references:[id])
   businessId Int 
   linkedBusiness Business @relation(fields: [businessId], references:[accountId])
+  workerId Int?
+  worker User? @relation("FilledJobs", fields: [workerId], references: [accountId])
   minSalary Int
   maxSalary Int
   startTime DateTime
   endTime DateTime
-  updatedAt DateTime
-  currInterest Interest?
+  updatedAt DateTime @updatedAt
+  interests Interest[]
+  currNegotiation Negotiation?
+  note String @default("")
 }
 
 model Interest {
-  id Int @id @default(increment())
-  mutual Boolean
-  jobId Int @unique
+  id Int @id @default(autoincrement())
+  candidateInterested Boolean?
+  businessInterested Boolean?
+  jobId Int 
   linkedJob Job @relation(fields: [jobId], references: [id])
-  userId Int @unique
+  userId Int
   linkedUser User @relation(fields: [userId], references: [accountId])
+  currNegotiation Negotiation?
+  @@unique([jobId, userId])
+}
+
+model Qualification {
+  id Int @id @default(autoincrement())
+  status String @default("created")
+  positionTypeId Int
+  positionType PositionType @relation(fields: [positionTypeId], references:[id])
+  userId Int
+  user User @relation(fields: [userId], references: [accountId])
+  note String @default("")
+  document String?
+  updatedAt DateTime @updatedAt
+  @@unique([userId, positionTypeId])
+}
+
+model Negotiation {
+  id Int @id @default(autoincrement())
+  status String @default("active")
+  candidateDecision String?
+  businessDecision String?
+  jobId Int @unique
+  job Job @relation(fields: [jobId], references: [id])
+  interestId Int @unique
+  interest Interest @relation(fields: [interestId], references: [id])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  expiresAt DateTime
 }
