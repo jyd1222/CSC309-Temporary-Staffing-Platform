@@ -65,21 +65,21 @@ router.route("/job-start-window")
     });
 
 router.route("/availability-timeout")
-.patch(auth, adminCheck, async (req, res) => {
-    const {availability_timeout} = req.body;
-    const newVal = parseInt(availability_timeout);
-    if (isNaN(newVal) || newVal <= 0) {
-        res.status(400).json({message: "Value <= 0"});
-        return;
-    }
-    sysGlobals.availabilityTimeout = newVal;
-    res.status(200).json({
-        availability_timeout: sysGlobals.availabilityTimeout
+    .patch(auth, adminCheck, async (req, res) => {
+        const {availability_timeout} = req.body;
+        const newVal = parseInt(availability_timeout);
+        if (isNaN(newVal) || newVal <= 0) {
+            res.status(400).json({message: "Value <= 0"});
+            return;
+        }
+        sysGlobals.availabilityTimeout = newVal;
+        res.status(200).json({
+            availability_timeout: sysGlobals.availabilityTimeout
+        });
+    })
+    .all((req, res) => {
+        res.status(405).json({message: "Method Not Allowed"});
     });
-})
-.all((req, res) => {
-    res.status(405).json({message: "Method Not Allowed"});
-});
 
     
 module.exports = { sysGlobals, router };
