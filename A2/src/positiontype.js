@@ -5,7 +5,7 @@ const prisma = new PrismaClient();
 const router = Router();
 const {auth, userCheck, adminCheck} = require("./auth");
 
-router.route("")
+router.route("/")
     .get(auth, async (req, res) => {
         const {keyword, name, hidden, num_qualified, page, limit} = req.query;
         const pNum = parseInt(page) || 1;
@@ -23,9 +23,8 @@ router.route("")
         else if (hidden !== undefined) {
             where.hidden = String(hidden).toLocaleLowerCase() === "true";
         }
-        
-        if (name !== undefined) { where.name = name;}
-        const 
+
+
         
     })
     .post(auth, adminCheck, async (req, res) => {
