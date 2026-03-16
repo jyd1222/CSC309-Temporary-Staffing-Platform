@@ -110,13 +110,18 @@ router.route("/resets/:resetToken")
         if (!email) {
             return res.status(400).json({message: "Bad request"});
         }
-        // reset token given
-        const e = await prisma.account.findFirst({where:  {resetToken: givenToken }});
-        if (!e) {
-            return res.status(404).json({message: "Reset token does not exist"});
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (!emailRegex.test(email)) {
+            return res.status(401).json({message: "Incorrect email format"});
         }
-        if (e.email !== email) {
-            return res.status(401).json({message: "Email address doesn't match this reset token"});
+        // invalid reset token
+        if (!givenToken) {
+            return res.status(401).json({message: "Reset token invalid"});
+        }
+        // email does not match reset token
+        const e = await prisma.account.findUnique({where: {email}});
+        if (e.resetToken !== givenToken) {
+            return res.status(401).json({message: "Reset token does not match"});
         }
         if (new Date(e.expiresAt) < new Date()) {
             return res.status(410).json({message: "token expired"});
