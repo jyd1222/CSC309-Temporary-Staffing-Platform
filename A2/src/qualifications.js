@@ -285,6 +285,7 @@ router.route("/:qualificationId/document")
         if (!req.file) {
             return res.status(400).json({message: "No file given"});
         }
+        // file size checks? kekw
         const q = await prisma.qualification.findUnique({where: {id: qualId}});
         if (!q || req.user.id !== q.userId) {
             return res.status(404).json({message: "Qualification DNE"});
