@@ -21,6 +21,7 @@ router.route("/")
         if (e) {
             return res.status(409).json({message: "Account with this email already exists"});
         }
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
         const pwdRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]).{8,20}$/;
         if (!pwdRegex.test(password)) {
             res.status(400).json({message: "Password is missing one or more requirements."});
@@ -32,7 +33,7 @@ router.route("/")
             return;
         }
         // error checking location keys
-        if (!location.long || !location.lat) {
+        if (typeof location.lon !== "number" || typeof location.lat !== "number") {
             return res.status(400).json({message: "bad request"});
         }
         if (Math.abs(location.lon) > 180 || Math.abs(location.lat) > 90) {
@@ -40,7 +41,7 @@ router.route("/")
         }
         const curr = new Date();
         const expiresAt = new Date(curr.getTime() + 1000*60*60*24*7);
-        const newBusiness = await prisma.account.create({
+        const newBusiness = await prisma.business.create({
             data: {
                 name: business_name,
                 ownerName: owner_name,
@@ -52,10 +53,8 @@ router.route("/")
                     role: "business",
                     expiresAt: expiresAt
                 },
-                location: {
-                    locationLong: location.long,
-                    locationLat: location.lat
-                }
+                locationLong: location.long,
+                locationLat: location.lat
             },
             include: {linkedAccount: true}
         });
