@@ -111,11 +111,11 @@ router.route("/resets/:resetToken")
             return res.status(400).json({message: "Bad request"});
         }
         // reset token given
-        const e = await prisma.account.findUnique({where:  {email }});
-        if (!e || !e.resetToken) {
+        const e = await prisma.account.findFirst({where:  {resetToken: givenToken }});
+        if (!e) {
             return res.status(404).json({message: "Reset token does not exist"});
         }
-        if (e.resetToken !== givenToken) {
+        if (e.email !== email) {
             return res.status(401).json({message: "Email address doesn't match this reset token"});
         }
         if (new Date(e.expiresAt) < new Date()) {
