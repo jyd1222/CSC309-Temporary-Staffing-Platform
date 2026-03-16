@@ -22,16 +22,16 @@ router.route("/")
             return res.status(409).json({message: "Account with this email already exists"});
         }
         const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (!emailRegex.test(email)) {
+            res.status(400).json({message: "Incorrect email format"});
+            return;
+        }
         const pwdRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]).{8,20}$/;
         if (!pwdRegex.test(password)) {
             res.status(400).json({message: "Password is missing one or more requirements."});
             return;
         }
         const hashedPwd = await bcrypt.hash(password,8);
-        if (!emailRegex.test(email)) {
-            res.status(400).json({message: "Incorrect email format"});
-            return;
-        }
         // error checking location keys
         if (typeof location.lon !== "number" || typeof location.lat !== "number") {
             return res.status(400).json({message: "bad request"});
@@ -46,14 +46,16 @@ router.route("/")
                 name: business_name,
                 ownerName: owner_name,
                 linkedAccount: {
-                    email: email,
-                    password: hashedPwd,
-                    phoneNumber: phone_number,
-                    postalAddress: postal_address,
-                    role: "business",
-                    expiresAt: expiresAt
+                    create: {
+                        email: email,
+                        password: hashedPwd,
+                        phoneNumber: phone_number,
+                        postalAddress: postal_address,
+                        role: "business",
+                        expiresAt: expiresAt
+                    }
                 },
-                locationLong: location.long,
+                locationLong: location.lon,
                 locationLat: location.lat
             },
             include: {linkedAccount: true}
