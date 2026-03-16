@@ -166,7 +166,7 @@ router.route("/:businessId")
         if (isNaN(bId)) {
             return res.status(400).json({message: "Bad request"});
         }
-        const found = await prisma.business.findUnique({where: {id: bId}, include: {linkedAccount: true}});
+        const found = await prisma.business.findUnique({where: {accountId: bId}, include: {linkedAccount: true}});
         if (!found) {
             return res.status(404).json({message: "Business not found"});
         }
@@ -178,7 +178,7 @@ router.route("/:businessId")
         }
         let resp = {
             id: found.accountId,
-            business_name: found.linkedAccount.name,
+            business_name: found.name,
             email: found.linkedAccount.email,
             role: found.linkedAccount.role,
             phone_number: found.linkedAccount.phoneNumber,
