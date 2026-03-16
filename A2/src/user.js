@@ -120,44 +120,6 @@ router.route("/")
         res.status(405).json({message: "Method Not Allowed"});
     });
 
-router.route("/:userId/suspended")
-    .patch(auth, adminCheck, async (req, res) => {
-        const userId = parseInt(req.params.userId);
-        if (isNaN(userId)) {
-            res.status(400).json({message: "Invalid user id"});
-            return;
-        }
-        const {suspended} = req.body;
-        if (typeof suspended !== "boolean") {
-            res.status(400).json({message: "Incorrect data type for suspended"});
-            return;
-        }
-        const user = await prisma.account.findUnique({where:{id: userId}});
-        if (!user || user.role !== "regular") {
-            res.status(404).json({message:"User doesn't exist"});
-            return;
-        }
-        const update = await prisma.account.update({
-            where: {id: userId},
-            data: {suspended},
-            include: {user: true}
-        });
-        res.status(200).json({
-            id: update.id,
-            first_name: update.user.firstName,
-            last_name: update.user.lastName,
-            email: update.email,
-            activated: update.activated,
-            suspended: update.suspended,
-            role: update.role,
-            phone_number: update.phoneNumber,
-            postal_address: update.postalAddress
-        });
-    })
-    .all((req,res) => {
-        res.status(405).json({message: "Method Not Allowed"});
-    });
-
 router.route("/me")
     .get(auth, async (req, res) => {
         // req.user has the role and id.
@@ -236,4 +198,43 @@ router.route("/me")
     .all((req,res) => {
         res.status(405).json({message: "Method Not Allowed"});
     });
+
+router.route("/:userId/suspended")
+    .patch(auth, adminCheck, async (req, res) => {
+        const userId = parseInt(req.params.userId);
+        if (isNaN(userId)) {
+            res.status(400).json({message: "Invalid user id"});
+            return;
+        }
+        const {suspended} = req.body;
+        if (typeof suspended !== "boolean") {
+            res.status(400).json({message: "Incorrect data type for suspended"});
+            return;
+        }
+        const user = await prisma.account.findUnique({where:{id: userId}});
+        if (!user || user.role !== "regular") {
+            res.status(404).json({message:"User doesn't exist"});
+            return;
+        }
+        const update = await prisma.account.update({
+            where: {id: userId},
+            data: {suspended},
+            include: {user: true}
+        });
+        res.status(200).json({
+            id: update.id,
+            first_name: update.user.firstName,
+            last_name: update.user.lastName,
+            email: update.email,
+            activated: update.activated,
+            suspended: update.suspended,
+            role: update.role,
+            phone_number: update.phoneNumber,
+            postal_address: update.postalAddress
+        });
+    })
+    .all((req,res) => {
+        res.status(405).json({message: "Method Not Allowed"});
+    });
+
 module.exports = router;

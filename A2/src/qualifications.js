@@ -273,3 +273,5 @@ router.route("/:qualificationId/document")
     .all((req, res) => {
         res.status(405).json({message: "Method Not Allowed"});
     });
+
+module.exports = router;

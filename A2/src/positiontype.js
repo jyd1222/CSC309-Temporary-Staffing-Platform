@@ -23,8 +23,6 @@ router.route("/")
         else if (hidden !== undefined) {
             where.hidden = String(hidden).toLocaleLowerCase() === "true";
         }
-
-
         
     })
     .post(auth, adminCheck, async (req, res) => {

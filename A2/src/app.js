@@ -10,13 +10,13 @@ function create_app() {
     const app = express();
     app.use(express.json());
     const userRouter = require("./user");
-    const {router: authRouter, auth, adminCheck} = require("./auth");
+    const {router: authRouter, auth, adminCheck, userCheck} = require("./auth");
     const negotiationRouter = require("./negotiation");
-    const positionTypeRouter = require("./positionType");
+    const positionTypeRouter = require("./positiontype");
     const businessRouter = require("./business");
     const jobsRouter = require("./jobs");
     const qualificationsRouter = require("./qualifications");
-    const systemRouter = require("./system");
+    const {router: systemRouter, sysGlobals }= require("./system");
 
     app.use("/auth",authRouter);
     app.use("/users", userRouter);
