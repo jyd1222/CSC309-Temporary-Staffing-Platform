@@ -3,7 +3,7 @@ const { PrismaClient } = require("@prisma/client");
 
 const router = Router();
 const {auth, adminCheck} = require("./auth");
-const {sysGlobals} = require("./sysGlobals");
+const {sysGlobals} = require("./sysglobals");
 
 router.route("/reset-cooldown")
     .patch(auth, adminCheck, async (req, res) => {
