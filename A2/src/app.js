@@ -20,10 +20,10 @@ function create_app() {
 
     app.use("/auth",authRouter);
     app.use("/users", userRouter);
-    //app.use("/negotiations", negotiationRouter);
-    //app.use("/position-types", positionTypeRouter);
-    //app.use("/businesses", businessRouter);
-    //app.use("/jobs", jobsRouter);
+    app.use("/negotiations", negotiationRouter);
+    app.use("/position-types", positionTypeRouter);
+    app.use("/businesses", businessRouter);
+    app.use("/jobs", jobsRouter);
     app.use("/qualifications", qualificationsRouter);
     app.use("/system", systemRouter);
 

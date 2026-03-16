@@ -66,4 +66,4 @@ router.route("/tokens")
     res.status(405).json({message: "Method Not Allowed"});
 });
 
-module.exports = {router, auth, adminCheck};
+module.exports = {router, auth, adminCheck, userCheck};
