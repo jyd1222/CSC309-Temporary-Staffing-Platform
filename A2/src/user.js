@@ -2,6 +2,7 @@ const bcrypt = require("bcrypt");
 const { Router } = require("express");
 const { PrismaClient } = require("@prisma/client");
 const prisma = new PrismaClient();
+const uuid = require("uuid");
 
 const router = Router();
 const {auth, adminCheck} = require("./auth");
@@ -55,7 +56,8 @@ router.route("/")
                         phoneNumber: phone_number || "",
                         postalAddress: postal_address || "",
                         expiresAt: expiresAt,
-                        role: "regular"
+                        role: "regular",
+                        resetToken: uuid.v4()
                     }
                 }
             },
