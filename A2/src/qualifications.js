@@ -6,6 +6,7 @@ const router = Router();
 const {auth, adminCheck} = require("./auth");
 const multer = require("multer");
 const fs = require("fs");
+const path = require("path");
 
 router.route("/")
     .get(auth, adminCheck, async (req, res) => {
@@ -263,12 +264,44 @@ router.route("/:qualificationId")
         res.status(405).json({message: "Method Not Allowed"});
     });
 
+const upload = multer({
+    storage: multer.memoryStorage(),
+    fileFilter: (req, file, _) => {
+        if (file.mimetype === "application/pdf") {
+            _(null, true);
+        } else { _(new Error("Only PDF documents allowed as uploads"), false);}
+
+    }
+});
 router.route("/:qualificationId/document")
-    .put(auth, async (req, res) => {
-        if (req.user.role === "administrator") {
+    .put(auth, upload.single("file"), async (req, res) => {
+        if (req.user.role !== "regular") {
             return res.status(403).json({message: "You cannot upload qual documentation"});
         }
-        // file upload TBD
+        const qualId = parseInt(req.params.qualificationId);
+        if (isNaN(qualId)) {
+            return res.status(400).json({message: "Bad request brother"});
+        }
+        if (!req.file) {
+            return res.status(400).json({message: "No file given"});
+        }
+        const q = await prisma.qualification.findUnique({where: {id: qualId}});
+        if (!q || req.user.id !== q.userId) {
+            return res.status(404).json({message: "Qualification DNE"});
+        }
+        // file upload TBD multer
+        const destDir = `uploads/users/${req.user.id}/position_type/${q.positionTypeId}`;
+        fs.mkdirSync(destDir, {recursive: true});
+        fs.writeFileSync(`${destDir}/document.pdf`, req.file.buffer);
+        // 400: if the request is not valid multipart form data,
+        // the file is missing, or the file type or size is invalid.
+        await prisma.qualification.update({
+            where: {id: qualId},
+            data: { document: `/${destDir}/document.pdf`}
+        });
+        res.status(200).json({
+            document: `/${destDir}/document.pdf`
+        });
     })
     .all((req, res) => {
         res.status(405).json({message: "Method Not Allowed"});

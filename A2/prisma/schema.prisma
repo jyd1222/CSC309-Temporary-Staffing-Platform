@@ -92,7 +92,7 @@ model Interest {
   candidateInterested Boolean?
   businessInterested Boolean?
   jobId Int 
-  linkedJob Job @relation(fields: [jobId], references: [id])
+  linkedJob Job @relation(fields: [jobId], references: [id], onDelete: Cascade)
   userId Int
   linkedUser User @relation(fields: [userId], references: [accountId])
   currNegotiation Negotiation?
@@ -118,9 +118,9 @@ model Negotiation {
   candidateDecision String?
   businessDecision String?
   jobId Int @unique
-  job Job @relation(fields: [jobId], references: [id])
+  job Job @relation(fields: [jobId], references: [id], onDelete: Cascade)
   interestId Int @unique
-  interest Interest @relation(fields: [interestId], references: [id])
+  interest Interest @relation(fields: [interestId], references: [id], onDelete: Cascade)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   expiresAt DateTime
