@@ -1,7 +1,6 @@
 const { Router } = require("express");
 const { PrismaClient } = require("@prisma/client");
 const bcrypt = require("bcrypt");
-const { randomUUID } = require("crypto");
 const prisma = new PrismaClient();
 const uuid = require("uuid");
 const jwt = require("jsonwebtoken");
@@ -159,4 +158,48 @@ router.route("/")
     .all((req, res) => {
         res.status(405).json({message: "Method Not Allowed"});
     });
+
+
+router.route("/:businessId")
+    .get(async (req, res) => {
+        let bId = parseInt(req.params.businessId);
+        if (isNaN(bId)) {
+            return res.status(400).json({message: "Bad request"});
+        }
+        const found = await prisma.business.findUnique({where: {id: bId}, include: {linkedAccount: true}});
+        if (!found) {
+            return res.status(404).json({message: "Business not found"});
+        }
+        const token = req.headers["authorization"]?.split(" ")[1];
+        if (token) {
+            try {
+                req.user = jwt.verify(token,process.env.JWT_SECRET);
+            } catch {}
+        }
+        let resp = {
+            id: found.accountId,
+            business_name: found.linkedAccount.name,
+            email: found.linkedAccount.email,
+            role: found.linkedAccount.role,
+            phone_number: found.linkedAccount.phoneNumber,
+            postal_address: found.linkedAccount.postalAddress,
+            location: {
+                lon: found.locationLong,
+                lat: found.locationLat
+            },
+            avatar: found.avatar,
+            biography: found.biography,
+        }
+        if (req.user?.role === "administrator") {
+            resp.owner_name = found.ownerName;
+            resp.activated = found.linkedAccount.activated;
+            resp.verified = found.verified;
+            resp.createdAt = found.linkedAccount.createdAt;
+        }
+        res.status(200).json(resp);
+    }) 
+    .all((req, res) => {
+        res.status(405).json({message: "Method Not Allowed"});
+    });
+
 module.exports = router;
