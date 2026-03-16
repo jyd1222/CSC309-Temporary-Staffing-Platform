@@ -3,13 +3,7 @@ const { PrismaClient } = require("@prisma/client");
 
 const router = Router();
 const {auth, adminCheck} = require("./auth");
-
-let sysGlobals = {
-    availabilityTimeout: 300,
-    jobStartWindow: 168,
-    negotiationWindow: 900,
-    resetCooldown: 60
-}
+const {sysGlobals} = require("./sysGlobals");
 
 router.route("/reset-cooldown")
     .patch(auth, adminCheck, async (req, res) => {
@@ -80,4 +74,4 @@ router.route("/availability-timeout")
     });
 
     
-module.exports = { sysGlobals, router };
+module.exports = { router };

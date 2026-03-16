@@ -2,8 +2,12 @@ const jwt = require("jsonwebtoken");
 const bcrypt = require("bcrypt");
 const { Router } = require("express");
 const { PrismaClient } = require("@prisma/client");
+const { sysGlobals } = require("./sysGlobals");
 const prisma = new PrismaClient();
 const router = Router();
+const uuid = require("uuid");
+
+const mp = new Map();
 
 const auth = async (req, res, next) => {
     const token = req.headers["authorization"]?.split(" ")[1];
@@ -62,8 +66,83 @@ router.route("/tokens")
         { expiresIn: "7d"}
     )
     res.status(200).json({token: jwttoken, expiresAt: expiresAt});
-}).all((req, res) => {
-    res.status(405).json({message: "Method Not Allowed"});
-});
+    })
+    .all((req, res) => {
+        res.status(405).json({message: "Method Not Allowed"});
+    });
+
+router.route("/resets")
+    .post(async (req, res) => {
+        const now = Date.now();
+        const email = req.body.email;
+        if (!email) {
+            return res.status(400).json({message: "Please provide an email"});
+        }
+        const e = await prisma.account.findUnique({where: {email}});
+        if (!e) {
+            return res.status(404).json({message: "Email not found"});
+        }
+        if (mp.has(req.ip) && now - mp.get(req.ip) < sysGlobals.resetCooldown*1000) {
+            return res.status(429).json({message: "Too many requests"});
+        }
+        const newDate = new Date(now + 7*24*60*60*1000);
+        const newToken = uuid.v4();
+        mp.set(req.ip, now);
+        await prisma.account.update({
+            where: {email},
+            data: {resetToken: newToken, expiresAt: newDate}
+        });
+        res.status(202).json({
+            expiresAt: newDate.toISOString(),
+            resetToken: newToken
+        });
+    })
+    .all((req, res) => {
+        res.status(405).json({message: "Method Not Allowed"});
+    });
+
+router.route("/resets/:resetToken")
+    .post(async (req, res) => {
+        const now = Date.now();
+        const {email, password} = req.body;
+        const givenToken = req.params.resetToken;
+
+        if (!email) {
+            return res.status(400).json({message: "Bad request"});
+        }
+        // reset token given
+        const e = await prisma.account.findFirst({where: {resetToken: givenToken}});
+        if (!e) {
+            return res.status(404).json({message: "Reset token does not exist"});
+        }
+        if (email !== e.email) {
+            return res.status(401).json({message: "Reset token DNE"});
+        }
+        if (e.resetToken !== givenToken) {
+            return res.status(401).json({message: "Email address doesn't match this reset token"});
+        }
+        if (new Date(e.expiresAt) < new Date()) {
+            return res.status(410).json({message: "token expired"});
+        }
+        const ud = {resetToken: null, activated: true};
+        if (password) {
+            const pwdRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]).{8,20}$/;
+            if (!pwdRegex.test(password)) {
+                res.status(400).json({message: "Password is missing one or more requirements."});
+                return;
+            }
+            ud.password = await bcrypt.hash(password, 8);
+        }
+        await prisma.account.update({
+            data: ud,
+            where: {id: e.id},
+        });
+        res.status(200).json({message: "Cool"});
+
+    })
+    .all((req, res) => {
+        res.status(405).json({message: "Method Not Allowed"});
+    });
+
 
 module.exports = {router, auth, adminCheck, userCheck};
