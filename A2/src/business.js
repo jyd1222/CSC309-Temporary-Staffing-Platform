@@ -4,6 +4,7 @@ const bcrypt = require("bcrypt");
 const { randomUUID } = require("crypto");
 const prisma = new PrismaClient();
 const uuid = require("uuid");
+const jwt = require("jsonwebtoken");
 
 const router = Router();
 
@@ -70,7 +71,7 @@ router.route("/")
             email: newBusiness.linkedAccount.email,
             activated: newBusiness.linkedAccount.activated,
             verified: newBusiness.verified,
-            role: newBusiness.role,
+            role: newBusiness.linkedAccount.role,
             phone_number: newBusiness.linkedAccount.phoneNumber,
             postal_address: newBusiness.linkedAccount.postalAddress,
             location: {
@@ -81,6 +82,79 @@ router.route("/")
             resetToken: newBusiness.linkedAccount.resetToken,
             expiresAt: newBusiness.linkedAccount.expiresAt
         })
+    })
+    .get(async (req, res) => {
+        const {keyword, activated, verified, sort, order, page, limit} = req.query;
+        const token = req.headers["authorization"]?.split(" ")[1];
+        if (token) {
+            try {
+                req.user = jwt.verify(token,process.env.JWT_SECRET);
+            } catch {}
+        }
+        let c1 = (activated !== undefined || verified !== undefined || sort === "owner_name");
+        let c2 = !req.user || req.user.role !== "administrator";
+        if (c1 && c2) {
+            return res.status(400).json({message: "Cannot target these params as non admin"});
+        }
+        const where = {};
+        if (keyword) {
+            where.OR = [
+                {name : {contains: keyword}},
+                {linkedAccount: {email: {contains: keyword}}},
+                {linkedAccount: {postalAddress: {contains: keyword}}},
+                {linkedAccount: {phoneNumber: {contains: keyword}}},
+            ];
+        }
+        if (!c2 && keyword) {
+            where.OR.push({ownerName: {contains: keyword}});
+        }
+        if (activated !== undefined) {
+            where.linkedAccount = {...where.linkedAccount, activated: (activated === "true")};
+        }
+        if (verified !== undefined) {
+            where.verified = (verified === "true");
+        }
+        let orderBy = undefined;
+        let _ord = (order == "desc") ? "desc" : "asc";
+        if (sort === "business_name") {
+            orderBy = {name: _ord};
+        } else if (sort === "email") {
+            orderBy = {linkedAccount : {email: _ord}};
+        } else if (sort === "owner_name" && !c2) {
+            orderBy = {ownerName: _ord};
+        }
+        const nPage = parseInt(page) || 1;
+        const nLim = parseInt(limit) || 10;
+        const skip = (nPage-1)*nLim;
+        const [count, grabbed] = await Promise.all([
+            prisma.business.count({where}),
+            prisma.business.findMany({
+                where,
+                take: nLim,
+                skip,
+                include: {linkedAccount:true},
+                orderBy
+            })
+        ]);
+        res.status(200).json({
+            count: count,
+            results: grabbed.map(g => {
+                const mg = {
+                    id: g.accountId,
+                    business_name: g.name,
+                    email: g.linkedAccount.email,
+                    role: g.linkedAccount.role,
+                    phone_number: g.linkedAccount.phoneNumber,
+                    postal_address: g.linkedAccount.postalAddress
+                };
+                if (!c2) {
+                    mg.owner_name = g.ownerName;
+                    mg.verified = g.verified;
+                    mg.activated = g.linkedAccount.activated;
+                }
+                return mg;
+            })
+        });
     })
     .all((req, res) => {
         res.status(405).json({message: "Method Not Allowed"});
