@@ -4,7 +4,7 @@ const bcrypt = require("bcrypt");
 const prisma = new PrismaClient();
 const uuid = require("uuid");
 const jwt = require("jsonwebtoken");
-
+const {auth, adminCheck} = require("./auth");
 const router = Router();
 
 router.route("/")
@@ -159,6 +159,40 @@ router.route("/")
         res.status(405).json({message: "Method Not Allowed"});
     });
 
+router.route("/:businessId/verified")
+    .patch(auth, adminCheck, async (req, res) => {
+        let bId = parseInt(req.params.businessId);
+        if (isNaN(bId)) {
+            return res.status(400).json({message: "Bad request"});
+        }
+        const found = await prisma.business.findUnique({where: {accountId: bId}, include: {linkedAccount: true}});
+        if (!found) {
+            return res.status(404).json({message: "Business not found"});
+        }
+        const {verified} = req.body;
+        if (typeof verified !== "boolean") {
+            return res.status(400).json({message: "invalid params"});
+        }
+        await prisma.business.update({
+            where: {accountId: bId},
+            data: {verified}
+        });
+
+        res.status(200).json({
+            id: bId,
+            business_name: found.name,
+            owner_name: found.ownerName,
+            email: found.linkedAccount.email,
+            activated: found.linkedAccount.activated,
+            verified: verified,
+            role: found.linkedAccount.role,
+            phone_number: found.linkedAccount.phoneNumber,
+            postal_address: found.linkedAccount.postalAddress
+        });
+    })
+    .all((req, res) => {
+        res.status(405).json({message: "Method Not Allowed"});
+    });
 
 router.route("/:businessId")
     .get(async (req, res) => {
