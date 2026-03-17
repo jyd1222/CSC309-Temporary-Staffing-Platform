@@ -234,9 +234,11 @@ router.route("/me")
         if (!found) {
             return res.status(404).json({message: "Business with this id not found"});
         }
+        // tests expects owner name wtf?
         res.status(200).json({
             id: req.user.id,
             business_name: found.name,
+            owner_name: found.ownerName,
             email: found.linkedAccount.email,
             role: found.linkedAccount.role,
             phone_number: found.linkedAccount.phoneNumber,
@@ -263,7 +265,7 @@ router.route("/me")
         const {business_name, owner_name, phone_number, postal_address, location, avatar, biography} = req.body;
         let bd = {};
         let ac = {}
-        let resp = {};
+        let resp = {id: req.user.id};
         if (business_name !== undefined) {bd.name = business_name; resp.business_name = business_name;}
         if (owner_name !== undefined) {bd.ownerName = owner_name; resp.owner_name = owner_name;}
         if (phone_number !== undefined) {ac.phoneNumber = phone_number; resp.phone_number = phone_number;}
@@ -271,6 +273,12 @@ router.route("/me")
         if (avatar !== undefined) {bd.avatar = avatar; resp.avatar = avatar;}
         if (biography !== undefined) {bd.biography = biography; resp.biography = biography;}
         if (location !== undefined) {
+            if (typeof location.lon !== "number" || typeof location.lat !== "number") {
+                return res.status(400).json({message: "invalid location"});
+            }
+            if (Math.abs(location.lon) > 180 || Math.abs(location.lat) > 90) {
+                return res.status(400).json({message: "invalid loc numbers"});
+            }
             bd.locationLong = location.lon;
             bd.locationLat = location.lat;
             resp.location = {lon: location.lon, lat: location.lat};
