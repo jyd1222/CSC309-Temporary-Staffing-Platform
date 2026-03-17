@@ -274,7 +274,14 @@ const upload = multer({
     }
 });
 router.route("/:qualificationId/document")
-    .put(auth, upload.single("file"), async (req, res) => {
+    .put(auth, (req, res, next) => {
+        upload.single("file")(req, res, (e) => {
+            if (e) {
+                return res.status(400).json({message: "Invalid file format"});
+            }
+            next();
+        });
+    }, async (req, res) => {
         if (req.user.role !== "regular") {
             return res.status(403).json({message: "You cannot upload qual documentation"});
         }
