@@ -5,9 +5,56 @@ const prisma = new PrismaClient();
 const uuid = require("uuid");
 const jwt = require("jsonwebtoken");
 const {auth, adminCheck} = require("./auth");
+const { sysGlobals } = require("./sysglobals");
+const { getJobStatus, jobHasActiveNegotiation } = require("./jobutils");
 const router = Router();
 const multer = require("multer");
 const fs = require("fs");
+
+function parseJobTime(value) {
+    const dt = new Date(value);
+    return isNaN(dt.getTime()) ? null : dt;
+}
+
+function toJobPayload(job) {
+    return {
+        id: job.id,
+        status: getJobStatus(job),
+        position_type: {
+            id: job.positionType.id,
+            name: job.positionType.name
+        },
+        business: {
+            id: job.linkedBusiness.accountId,
+            business_name: job.linkedBusiness.name
+        },
+        worker: job.worker ? {
+            id: job.worker.accountId,
+            first_name: job.worker.firstName,
+            last_name: job.worker.lastName
+        } : null,
+        note: job.note,
+        salary_min: job.minSalary,
+        salary_max: job.maxSalary,
+        start_time: job.startTime,
+        end_time: job.endTime,
+        updatedAt: job.updatedAt
+    };
+}
+
+function canScheduleJob(startTime, endTime, now) {
+    if (!startTime || !endTime) {
+        return false;
+    }
+    if (endTime <= startTime || startTime <= now || endTime <= now) {
+        return false;
+    }
+    // keep timing checks aligned with the system globals used elsewhere
+    const startGapMs = startTime.getTime() - now.getTime();
+    const maxAheadMs = sysGlobals.jobStartWindow * 60 * 60 * 1000;
+    const minNegotiationMs = sysGlobals.negotiationWindow * 1000;
+    return startGapMs <= maxAheadMs && startGapMs >= minNegotiationMs;
+}
 
 
 router.route("/")
@@ -202,12 +249,107 @@ router.route("/me/avatar")
         res.status(405).json({message: "Method Not Allowed"});
     });
 
-router.route("/me/jobs/:jobId")
+router.route("/me/jobs/:jobId(\\d+)")
     .patch(auth, async (req, res) => {
-        res.status(404).json({message: "not found"});
+        if (req.user.role !== "business") {
+            return res.status(403).json({message: "You are not a business"});
+        }
+        const jobId = parseInt(req.params.jobId);
+        const {salary_min, salary_max, start_time, end_time, note} = req.body;
+        const job = await prisma.job.findUnique({
+            where: {id: jobId},
+            include: {
+                positionType: true,
+                linkedBusiness: true,
+                worker: true
+            }
+        });
+        if (!job || job.businessId !== req.user.id) {
+            return res.status(404).json({message: "Job not found"});
+        }
+        if (getJobStatus(job) !== "open") {
+            return res.status(409).json({message: "Job can no longer be modified"});
+        }
+        // keep active negotiations from being invalidated mid-edit
+        if (await jobHasActiveNegotiation(jobId)) {
+            return res.status(409).json({message: "Job has an active negotiation"});
+        }
+
+        const updates = {};
+        if (salary_min !== undefined) {
+            if (!Number.isFinite(salary_min) || salary_min < 0) {
+                return res.status(400).json({message: "Invalid salary_min"});
+            }
+            updates.minSalary = salary_min;
+        }
+        if (salary_max !== undefined) {
+            if (!Number.isFinite(salary_max)) {
+                return res.status(400).json({message: "Invalid salary_max"});
+            }
+            updates.maxSalary = salary_max;
+        }
+        if (note !== undefined) {
+            if (typeof note !== "string") {
+                return res.status(400).json({message: "Invalid note"});
+            }
+            updates.note = note;
+        }
+
+        const startTime = (start_time !== undefined) ? parseJobTime(start_time) : new Date(job.startTime);
+        const endTime = (end_time !== undefined) ? parseJobTime(end_time) : new Date(job.endTime);
+        if ((start_time !== undefined && !startTime) || (end_time !== undefined && !endTime)) {
+            return res.status(400).json({message: "Invalid time format"});
+        }
+
+        const nextSalaryMin = (updates.minSalary !== undefined) ? updates.minSalary : job.minSalary;
+        const nextSalaryMax = (updates.maxSalary !== undefined) ? updates.maxSalary : job.maxSalary;
+        if (nextSalaryMax < nextSalaryMin) {
+            return res.status(400).json({message: "Invalid salary range"});
+        }
+        if (!canScheduleJob(startTime, endTime, new Date())) {
+            return res.status(400).json({message: "Invalid job times"});
+        }
+
+        if (start_time !== undefined) {
+            updates.startTime = startTime;
+        }
+        if (end_time !== undefined) {
+            updates.endTime = endTime;
+        }
+
+        const updated = await prisma.job.update({
+            where: {id: jobId},
+            data: updates
+        });
+        const resp = {
+            id: updated.id,
+            updatedAt: updated.updatedAt
+        };
+        if (salary_min !== undefined) resp.salary_min = updated.minSalary;
+        if (salary_max !== undefined) resp.salary_max = updated.maxSalary;
+        if (start_time !== undefined) resp.start_time = updated.startTime;
+        if (end_time !== undefined) resp.end_time = updated.endTime;
+        if (note !== undefined) resp.note = updated.note;
+        res.status(200).json(resp);
     })
     .delete(auth, async (req, res) => {
-        res.status(404).json({message: "not found"});
+        if (req.user.role !== "business") {
+            return res.status(403).json({message: "You are not a business"});
+        }
+        const jobId = parseInt(req.params.jobId);
+        const job = await prisma.job.findUnique({where: {id: jobId}});
+        if (!job || job.businessId !== req.user.id) {
+            return res.status(404).json({message: "Job not found"});
+        }
+        const status = getJobStatus(job);
+        if (!["open", "expired"].includes(status)) {
+            return res.status(409).json({message: "Only open or expired jobs can be deleted"});
+        }
+        if (await jobHasActiveNegotiation(jobId)) {
+            return res.status(409).json({message: "Job has an active negotiation"});
+        }
+        await prisma.job.delete({where: {id: jobId}});
+        res.status(204).end();
     })
     .all((req, res) => {
         res.status(405).json({message: "Method Not Allowed"});
@@ -215,10 +357,128 @@ router.route("/me/jobs/:jobId")
 
 router.route("/me/jobs")
     .post(auth, async (req, res) => {
-        res.status(404).json({message: "not found"});
+        if (req.user.role !== "business") {
+            return res.status(403).json({message: "You are not a business"});
+        }
+        const {position_type_id, salary_min, salary_max, start_time, end_time, note} = req.body;
+        if (position_type_id === undefined || salary_min === undefined || salary_max === undefined
+            || start_time === undefined || end_time === undefined) {
+            return res.status(400).json({message: "Missing params"});
+        }
+        if (!Number.isInteger(position_type_id) || !Number.isFinite(salary_min)
+            || !Number.isFinite(salary_max) || (note !== undefined && typeof note !== "string")) {
+            return res.status(400).json({message: "Invalid payload"});
+        }
+        if (salary_min < 0 || salary_max < salary_min) {
+            return res.status(400).json({message: "Invalid salary range"});
+        }
+        const business = await prisma.business.findUnique({where: {accountId: req.user.id}});
+        if (!business || !business.verified) {
+            return res.status(403).json({message: "Business is not allowed to create jobs"});
+        }
+        const positionType = await prisma.positionType.findUnique({where: {id: position_type_id}});
+        if (!positionType) {
+            return res.status(404).json({message: "Position type not found"});
+        }
+        const startTime = parseJobTime(start_time);
+        const endTime = parseJobTime(end_time);
+        if (!canScheduleJob(startTime, endTime, new Date())) {
+            return res.status(400).json({message: "Invalid job times"});
+        }
+
+        const created = await prisma.job.create({
+            data: {
+                businessId: req.user.id,
+                positionTypeId: position_type_id,
+                minSalary: salary_min,
+                maxSalary: salary_max,
+                startTime,
+                endTime,
+                note: note || ""
+            },
+            include: {
+                positionType: true,
+                linkedBusiness: true,
+                worker: true
+            }
+        });
+        res.status(201).json(toJobPayload(created));
     })
     .get(auth, async (req, res) => {
-        res.status(404).json({message: "not found"});
+        if (req.user.role !== "business") {
+            return res.status(403).json({message: "You are not a business"});
+        }
+        const {position_type_id, salary_min, salary_max, start_time, end_time, status, page, limit} = req.query;
+        const nPage = parseInt(page) || 1;
+        const nLim = parseInt(limit) || 10;
+        const skip = (nPage - 1) * nLim;
+        const posTypeId = (position_type_id !== undefined) ? parseInt(position_type_id) : undefined;
+        const salaryMin = (salary_min !== undefined) ? Number(salary_min) : undefined;
+        const salaryMax = (salary_max !== undefined) ? Number(salary_max) : undefined;
+        const startTime = (start_time !== undefined) ? parseJobTime(start_time) : undefined;
+        const endTime = (end_time !== undefined) ? parseJobTime(end_time) : undefined;
+        if ((position_type_id !== undefined && isNaN(posTypeId))
+            || (salary_min !== undefined && !Number.isFinite(salaryMin))
+            || (salary_max !== undefined && !Number.isFinite(salaryMax))
+            || (start_time !== undefined && !startTime)
+            || (end_time !== undefined && !endTime)) {
+            return res.status(400).json({message: "Invalid query"});
+        }
+
+        let statuses = ["open", "filled"];
+        if (status !== undefined) {
+            if (Array.isArray(status)) {
+                statuses = status;
+            } else {
+                statuses = String(status).split(",").map(s => s.trim()).filter(Boolean);
+            }
+        }
+        const validStatuses = ["open", "expired", "filled", "canceled", "completed"];
+        if (statuses.some(s => !validStatuses.includes(s))) {
+            return res.status(400).json({message: "Invalid status filter"});
+        }
+
+        const rows = await prisma.job.findMany({
+            where: {
+                businessId: req.user.id,
+                ...(posTypeId !== undefined ? {positionTypeId: posTypeId} : {}),
+                ...(salaryMin !== undefined ? {minSalary: {gte: salaryMin}} : {}),
+                ...(salaryMax !== undefined ? {maxSalary: {gte: salaryMax}} : {}),
+                ...(startTime ? {startTime: {gte: startTime}} : {}),
+                ...(endTime ? {endTime: {lte: endTime}} : {})
+            },
+            include: {
+                positionType: true,
+                linkedBusiness: true,
+                worker: true
+            }
+        });
+        const filtered = rows
+            .map(job => ({
+                id: job.id,
+                status: getJobStatus(job),
+                position_type: {
+                    id: job.positionType.id,
+                    name: job.positionType.name
+                },
+                business_id: job.businessId,
+                worker: job.worker ? {
+                    id: job.worker.accountId,
+                    first_name: job.worker.firstName,
+                    last_name: job.worker.lastName
+                } : null,
+                salary_min: job.minSalary,
+                salary_max: job.maxSalary,
+                start_time: job.startTime,
+                end_time: job.endTime,
+                updatedAt: job.updatedAt
+            }))
+            .filter(job => statuses.includes(job.status));
+
+        res.status(200).json({
+            count: filtered.length,
+            results: filtered.slice(skip, skip + nLim)
+        });
     })
     .all((req, res) => {
         res.status(405).json({message: "Method Not Allowed"});

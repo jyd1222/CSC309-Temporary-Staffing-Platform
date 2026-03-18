@@ -7,6 +7,7 @@ const {auth, adminCheck} = require("./auth");
 const multer = require("multer");
 const fs = require("fs");
 const path = require("path");
+const { getJobStatus } = require("./jobutils");
 
 router.route("/")
     .get(auth, adminCheck, async (req, res) => {
@@ -75,7 +76,7 @@ router.route("/")
             return res.status(404).json({message: "position DNE"});
         }
         if (currPos.hidden) {
-            return res.status(400).json({message: "position hidden"});
+            return res.status(404).json({message: "position hidden"});
         }
         const e = await prisma.qualification.findFirst({
             where: {
@@ -116,12 +117,9 @@ router.route("/")
         res.status(405).json({message: "Method Not Allowed"});
     });
 
-router.route("/:qualificationId")
+router.route("/:qualificationId(\\d+)")
     .get(auth, async (req, res) => {
         const qualificationId = parseInt(req.params.qualificationId);
-        if (isNaN(qualificationId)) {
-            return res.status(400).json({message: "Invalid qual id"});
-        }
         const q = await prisma.qualification.findUnique({
             where: { id: qualificationId },
             include: {
@@ -158,18 +156,20 @@ router.route("/:qualificationId")
             if (q.status !== "approved") {
                 return res.status(403).json({message: "Not allowed"});
             }
-            const align = await prisma.interest.findFirst({
+            const align = await prisma.interest.findMany({
                 where: {
                     userId: q.userId,
                     candidateInterested: true,
                     linkedJob: {
                         businessId: req.user.id,
-                        status: "open",
                         positionTypeId: q.positionTypeId
                     }
-                }
+                },
+                include: {linkedJob: true}
             });
-            if (!align) {
+            // use derived job state so expiring jobs stop exposing qualifications
+            const activeMatch = align.some(interest => getJobStatus(interest.linkedJob) === "open");
+            if (!activeMatch) {
                 return res.status(403).json({message: "Not aligned"});
             }
         } else if (req.user.role === "regular") {
@@ -273,7 +273,7 @@ const upload = multer({
 
     }
 });
-router.route("/:qualificationId/document")
+router.route("/:qualificationId(\\d+)/document")
     .put(auth, (req, res, next) => {
         upload.single("file")(req, res, (e) => {
             if (e) {
@@ -286,9 +286,6 @@ router.route("/:qualificationId/document")
             return res.status(403).json({message: "You cannot upload qual documentation"});
         }
         const qualId = parseInt(req.params.qualificationId);
-        if (isNaN(qualId)) {
-            return res.status(400).json({message: "Bad request brother"});
-        }
         if (!req.file) {
             return res.status(400).json({message: "No file given"});
         }
