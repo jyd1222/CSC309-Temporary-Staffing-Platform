@@ -18,7 +18,7 @@ router.route("/")
         const pLimit = parseInt(limit) || 10;
         const skip = (pNum - 1) * pLimit;
 
-        const isAdmin = req.user?.role === "administrator";
+        const isAdmin = (req.user?.role === "administrator");
         const where = {}
         if (keyword) {
             where.OR = [
@@ -88,7 +88,7 @@ router.route("/")
         // new posting
         const {name, description, hidden} = req.body;
         if (name === undefined || description === undefined) {
-            res.status(400).json({message: "Payload missing one or more required fields"});
+            res.status(400).json({error: "Payload missing one or more required fields"});
             return;
         }
         const newPosition = await prisma.positionType.create({
