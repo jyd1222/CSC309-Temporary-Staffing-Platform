@@ -84,7 +84,7 @@ model Job {
   endTime DateTime
   updatedAt DateTime @updatedAt
   interests Interest[]
-  currNegotiation Negotiation?
+  negotiations Negotiation[]
   note String @default("")
 }
 
@@ -96,7 +96,7 @@ model Interest {
   linkedJob Job @relation(fields: [jobId], references: [id], onDelete: Cascade)
   userId Int
   linkedUser User @relation(fields: [userId], references: [accountId])
-  currNegotiation Negotiation?
+  negotiations Negotiation[]
   @@unique([jobId, userId])
 }
 
