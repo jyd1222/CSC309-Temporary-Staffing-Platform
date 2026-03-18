@@ -187,7 +187,7 @@ router.route("/me")
         if (Object.keys(ac).length > 0) {
             const _ac = await prisma.account.update({where: {id: req.user.id}, data: ac});
         }
-        const ans = {};
+        const ans = {id: req.user.id};
         if (first_name !== undefined) ans.first_name = first_name;
         if (last_name !== undefined) ans.last_name = last_name;
         if (phone_number !== undefined) ans.phone_number = phone_number;
