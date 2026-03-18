@@ -150,18 +150,93 @@ router.route("/me/available")
     .all((req, res) => {
         res.status(405).json({message: "Method Not Allowed"});
     });
+//
+const upload = multer({
+    storage: multer.memoryStorage(),
+    fileFilter: (req, file, _) => {
+        if (file.mimetype === "image/png" || file.mimetype === "image/jpeg") {
+            _(null, true);
+        } else { _(new Error("Only PDF documents allowed as uploads"), false);}
 
+    }
+});
 router.route("/me/avatar")
-    .put()
+    .put(auth, (req, res, next) => {
+        upload.single("file")(req, res, (e) => {
+            if (e) {
+                return res.status(400).json({message: "Invalid file type"});
+            }
+            next();
+        });
+        }, async (req, res) => {
+            // ts is .jpg not .jpeg
+            if (!req.file) {
+                return res.status(400).json({message: "No file uploaded"});
+            }
+            if (req.user.role !== "regular") {
+                return res.status(403).json({message: "You are not a regular user"});
+            }
+            let base = (req.file.mimetype == "image/png") ? ".png" : ".jpg";
+            let destDir = `uploads/users/${req.user.id}`;
+            fs.mkdirSync(destDir, {recursive:true});
+            fs.writeFileSync(`${destDir}/avatar${base}`, req.file.buffer);
+            let imgpath = `/${destDir}/avatar${base}`;
+            await prisma.user.update({
+                where: {accountId: req.user.id},
+                data: {avatar: imgpath}
+            }); 
+            res.status(200).json({avatar: imgpath});
+        })
     .all((req, res) => {
         res.status(405).json({message: "Method Not Allowed"});
     });
 
+//
+
+
+const upload2 = multer({
+    storage: multer.memoryStorage(),
+    fileFilter: (req, file, _) => {
+        if (file.mimetype === "application/pdf") {
+            _(null, true);
+        } else { _(new Error("Only PDF documents allowed as uploads"), false);}
+
+    }
+});
 router.route("/me/resume")
-    .put()
+    .put(auth, (req, res, next) => {
+        upload2.single("file")(req, res, (e) => {
+            if (e) {
+                return res.status(400).json({message: "Invalid file format"});
+            }
+            next();
+        });
+    }, async (req, res) => {
+        if (req.user.role !== "regular") {
+            return res.status(403).json({message: "Invalid role"});
+        }
+        if (!req.file) {
+            return res.status(400).json({message: "No file given"});
+        }
+        // file upload TBD multer
+        const destDir = `uploads/users/${req.user.id}`;
+        fs.mkdirSync(destDir, {recursive: true});
+        fs.writeFileSync(`${destDir}/resume.pdf`, req.file.buffer);
+        // 400: if the request is not valid multipart form data,
+        // the file is missing, or the file type or size is invalid.
+        await prisma.qualification.update({
+            where: {id: qualId},
+            data: { document: `/${destDir}/resume.pdf`}
+        });
+        res.status(200).json({
+            document: `/${destDir}/resume.pdf`
+        });
+    })
     .all((req, res) => {
         res.status(405).json({message: "Method Not Allowed"});
     });
+
+// RESUME
 
 router.route("/me")
     .get(auth, async (req, res) => {
