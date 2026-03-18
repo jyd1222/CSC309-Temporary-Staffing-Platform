@@ -227,12 +227,12 @@ router.route("/me/resume")
         fs.writeFileSync(`${destDir}/resume.pdf`, req.file.buffer);
         // 400: if the request is not valid multipart form data,
         // the file is missing, or the file type or size is invalid.
-        await prisma.qualification.update({
-            where: {id: qualId},
-            data: { document: `/${destDir}/resume.pdf`}
+        await prisma.user.update({
+            where: {accountId: req.user.id},
+            data: { resume: `/${destDir}/resume.pdf`}
         });
         res.status(200).json({
-            document: `/${destDir}/resume.pdf`
+            resume: `/${destDir}/resume.pdf`
         });
     })
     .all((req, res) => {
