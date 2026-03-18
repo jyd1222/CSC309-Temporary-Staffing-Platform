@@ -358,4 +358,117 @@ router.route("/:userId/suspended")
         res.status(405).json({message: "Method Not Allowed"});
     });
 
+// interest and invitation routing
+router.route("/me/invitations")
+    .get(auth, async (req, res) => {
+        if (req.user.role !== "regular") {
+            return res.status(403).json({message: "Woah bro, not a user"});
+        }
+        const {page, limit} = req.query;
+        let nP = parseInt(page) || 1;
+        let nLim = parseInt(limit) || 10;
+        let skip = (nP - 1)*nLim;
+        // bysiness has invited the USER to express interest
+        // ONLY WHERE USER DIDNT ALREADY SAY YES
+        let where = {userId: req.user.id, candidateInterested: {not: true}, businessInterested: true};
+        const [count, lst] = await Promise.all([
+            prisma.interest.count({where}),
+            prisma.interest.findMany({
+                where, 
+                take: nLim,
+                skip,
+                include: {
+                    linkedJob: {
+                        include: {
+                            linkedBusiness: true,
+                            positionType: true
+                        }
+                    }
+                }
+            })
+        ]);
+
+        res.status(200).json({
+            count,
+            results: lst.map(it => ({
+                id: it.linkedJob.id,
+                status: it.linkedJob.status,
+                position_type: {
+                    id: it.linkedJob.positionType.id,
+                    name: it.linkedJob.positionType.name
+                },
+                business: {
+                    id: it.linkedJob.linkedBusiness.accountId,
+                    business_name: it.linkedJob.linkedBusiness.name
+                },
+                salary_min: it.linkedJob.minSalary,
+                salary_max: it.linkedJob.maxSalary,
+                start_time: it.linkedJob.startTime,
+                end_time: it.linkedJob.endTime,
+                updatedAt: it.linkedJob.updatedAt
+            }))
+        });
+    })
+    .all((req,res) => {
+        res.status(405).json({message: "Method Not Allowed"});
+    });
+
+
+router.route("/me/interests")
+    .get(auth, async (req, res) => {
+        if (req.user.role !== "regular") {
+            return res.status(403).json({message: "Woah bro, not a user"});
+        }
+        const {page, limit} = req.query;
+        let nP = parseInt(page) || 1;
+        let nLim = parseInt(limit) || 10;
+        let skip = (nP - 1)*nLim;
+        let where = {userId: req.user.id, candidateInterested: true};
+
+        const [count, lst] = await Promise.all([
+            prisma.interest.count({where}),
+            prisma.interest.findMany({
+                where, 
+                take: nLim,
+                skip,
+                include: {
+                    linkedJob: {
+                        include: {
+                            linkedBusiness: true,
+                            positionType: true
+                        }
+                    }
+                }
+            })
+        ]);
+        
+        res.status(200).json({
+            count,
+            results: lst.map(it => ({
+                interest_id: it.id,
+                mutual: it.businessInterested === true,
+                job: {
+                    id: it.linkedJob.id,
+                    status: it.linkedJob.status,
+                    position_type: {
+                        id: it.linkedJob.positionType.id,
+                        name: it.linkedJob.positionType.name
+                    },
+                    business: {
+                        id: it.linkedJob.linkedBusiness.accountId,
+                        business_name: it.linkedJob.linkedBusiness.name
+                    },
+                    salary_min: it.linkedJob.minSalary,
+                    salary_max: it.linkedJob.maxSalary,
+                    start_time: it.linkedJob.startTime,
+                    end_time: it.linkedJob.endTime,
+                    updatedAt: it.linkedJob.updatedAt
+                }
+            }))
+        });
+    })
+    .all((req,res) => {
+        res.status(405).json({message: "Method Not Allowed"});
+    });
+
 module.exports = router;
