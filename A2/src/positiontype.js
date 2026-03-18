@@ -32,7 +32,7 @@ router.route("/")
             where.hidden = (hidden === "true");
         }
         let orderBy = [{name: (name == "desc" ? "desc" : "asc")}];
-        if (num_qualified !== undefined && isAdmin) {
+        if (isAdmin && num_qualified !== undefined) {
             const qualified = await prisma.positionType.findMany({
                 where,
                 include: {qualifications: {where: {status: "approved"}}},
@@ -115,10 +115,49 @@ router.route("/")
 
 router.route("/:positionTypeId")
     .patch(auth, adminCheck, async (req, res) => {
-
+        let pId = parseInt(req.params.positionTypeId);
+        if (isNaN(pId)) {
+            return res.status(400).json({message: "Bad req"});
+        }
+        const {name, description, hidden} = req.body;
+        const e = await prisma.positionType.findUnique({where: {id: pId}});
+        if (!e) {
+            return res.status(404).json({error: "ts not found broski"});
+        }
+        let d = {}
+        let resp = {}
+        if (name !== undefined) {
+            d.name = name;
+            resp.name = name;
+        }
+        if (description !== undefined) {
+            d.description = description;
+            resp.description= description;
+        }
+        if (hidden !== undefined) {
+            d.hidden = hidden;
+            resp.hidden = hidden;
+        }
+        await prisma.positionType.update({
+            data: d,
+            where: {id: pId}
+        });
+        res.status(200).json(resp);
     })
     .delete(auth, adminCheck, async (req, res) => {
-
+        let pId = parseInt(req.params.positionTypeId);
+        if (isNaN(pId)) {
+            return res.status(400).json({message: "Bad req"});
+        }
+        const e = await prisma.positionType.findUnique({where: {id: pId},include:{qualifications: {where: {status: "approved"}}}});
+        if (!e) {
+            return res.status(404).json({error: "ts not found broski"});
+        }
+        if (e.qualifications.length > 0) {
+            return res.status(409).json({error: "Quals list not empty"});
+        }
+        await prisma.positionType.delete({where: {id: pId}});
+        res.status(204).end();
     })
     .all((req, res) => {
         res.status(405).json({message: "Method Not Allowed"});
