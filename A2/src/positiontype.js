@@ -124,8 +124,8 @@ router.route("/:positionTypeId")
         if (!e) {
             return res.status(404).json({error: "ts not found broski"});
         }
-        let d = {}
-        let resp = {}
+        let d = {};
+        let resp = {id: pId};
         if (name !== undefined) {
             d.name = name;
             resp.name = name;

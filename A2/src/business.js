@@ -167,7 +167,7 @@ const upload = multer({
     fileFilter: (req, file, _) => {
         if (file.mimetype === "image/png" || file.mimetype === "image/jpeg") {
             _(null, true);
-        } else { _(new Error("Only PDF documents allowed as uploads"), false);}
+        } else { _(new Error("sub to my onlyIMGs"), false);}
 
     }
 });
