@@ -1,6 +1,7 @@
 const { Router } = require("express");
 const { PrismaClient } = require("@prisma/client");
 const prisma = new PrismaClient();
+const jwt = require("jsonwebtoken");
 
 const router = Router();
 const {auth, userCheck, adminCheck} = require("./auth");
