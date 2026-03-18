@@ -19,16 +19,68 @@ router.route("/")
                 {description: {contains: keyword}}
             ];
         }
-        if (!isAdmin) { where.hidden = false; }
-        else if (hidden !== undefined) {
-            where.hidden = String(hidden).toLocaleLowerCase() === "true";
+        if (!isAdmin) { where.hidden=false;}
+        if (hidden !== undefined && isAdmin) {
+            where.hidden = (hidden === "true");
         }
-        
+        let orderBy = [{name: (name == "desc" ? "desc" : "asc")}];
+        if (num_qualified !== undefined && isAdmin) {
+            const qualified = await prisma.positionType.findMany({
+                where,
+                include: {qualifications: {where: {status: "approved"}}},
+                orderBy
+            });
+            qualified.sort((x,y) => {
+                let _x = x.qualifications.length;
+                let _y = y.qualifications.length;
+                if (_x===_y) {
+                    return x.name.localeCompare(y.name);
+                }
+                return (_x-_y)*(num_qualified == "desc" ? -1 : 1);
+            })
+            let final = qualified.slice(skip, pLimit + skip);
+            res.status(200).json({
+                count: qualified.length,
+                results: final.map(it => ({
+                    id: it.id,
+                    name: it.name,
+                    description: it.description,
+                    hidden: it.hidden,
+                    num_qualified: it.qualifications.length
+                }))
+            });
+            return;
+        }
+        const [count, lst] = await Promise.all([
+            prisma.positionType.count({where}),
+            prisma.positionType.findMany({
+                where,
+                skip,
+                take: pLimit,
+                include: {qualifications: {where: {status: "approved"}}},
+                orderBy
+            })
+        ]);
+        res.status(200).json({
+            count,
+            results: lst.map(it => {
+                let zz = {
+                    id: it.id,
+                    name: it.name,
+                    description: it.description
+                };
+                if (isAdmin) {
+                    zz.hidden = it.hidden;
+                    zz.num_qualified = it.qualifications.length;
+                }
+                return zz;
+            })
+        });
     })
     .post(auth, adminCheck, async (req, res) => {
         // new posting
         const {name, description, hidden} = req.body;
-        if (!name || !description) {
+        if (name === undefined || description === undefined) {
             res.status(400).json({message: "Payload missing one or more required fields"});
             return;
         }
