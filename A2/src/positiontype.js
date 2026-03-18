@@ -6,12 +6,19 @@ const router = Router();
 const {auth, userCheck, adminCheck} = require("./auth");
 
 router.route("/")
-    .get(auth, async (req, res) => {
+    .get(async (req, res) => {
+        const token = req.headers["authorization"]?.split(" ")[1];
+        if (token) {
+            try {
+                req.user = jwt.verify(token,process.env.JWT_SECRET);
+            } catch {}
+        }
         const {keyword, name, hidden, num_qualified, page, limit} = req.query;
         const pNum = parseInt(page) || 1;
         const pLimit = parseInt(limit) || 10;
         const skip = (pNum - 1) * pLimit;
-        const isAdmin = req.user.role === "administrator";
+
+        const isAdmin = req.user?.role === "administrator";
         const where = {}
         if (keyword) {
             where.OR = [
