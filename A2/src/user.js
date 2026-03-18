@@ -122,6 +122,47 @@ router.route("/")
         res.status(405).json({message: "Method Not Allowed"});
     });
 
+router.route("/me/available")
+    .patch(auth, async (req, res) => {
+        // change availability status of user
+        const {available} = req.body;
+        const currUser = await prisma.user.findUnique({where: {accountId: req.user.id}, include: {linkedAccount: true}});
+        if (!currUser) {
+            return res.status(400).json({message: "User DNE"});
+        }
+        if (typeof available !== "boolean") {
+            return res.status(400).json({message: "Bad request"});
+        }
+        if (available === true) {
+            const _cc = await prisma.qualification.count({
+                where: {userId: req.user.id, status: "approved"}
+            });
+            if ((currUser.linkedAccount.suspended || _cc === 0)) {
+                return res.status(400).json({message: "Bad request"});
+            }
+        }
+        await prisma.user.update({
+            where: {accountId: req.user.id},
+            data: {available}
+        });
+        res.status(200).json({available});
+    })
+    .all((req, res) => {
+        res.status(405).json({message: "Method Not Allowed"});
+    });
+
+router.route("/me/avatar")
+    .put()
+    .all((req, res) => {
+        res.status(405).json({message: "Method Not Allowed"});
+    });
+
+router.route("/me/resume")
+    .put()
+    .all((req, res) => {
+        res.status(405).json({message: "Method Not Allowed"});
+    });
+
 router.route("/me")
     .get(auth, async (req, res) => {
         // req.user has the role and id.
