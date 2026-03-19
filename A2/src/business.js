@@ -443,7 +443,7 @@ router.route("/me/jobs")
                 businessId: req.user.id,
                 ...(posTypeId !== undefined ? {positionTypeId: posTypeId} : {}),
                 ...(salaryMin !== undefined ? {minSalary: {gt: salaryMin}} : {}),
-                ...(salaryMax !== undefined ? {maxSalary: {gt: salaryMax}} : {}),
+                ...(salaryMax !== undefined ? {maxSalary: {lt: salaryMax}} : {}),
                 ...(startTime ? {startTime: {gte: startTime}} : {}),
                 ...(endTime ? {endTime: {lte: endTime}} : {})
             },
