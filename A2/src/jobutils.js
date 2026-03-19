@@ -104,7 +104,6 @@ async function userHasTimeConflict(userId, startTime, endTime, excludeJobId) {
     });
 }
 
-// keep discoverability rules in one shared helper for jobs routes
 async function isUserDiscoverable(userId, job, now = new Date()) {
     const user = await prisma.user.findUnique({
         where: { accountId: userId },

@@ -292,7 +292,8 @@ router.route("/:qualificationId(\\d+)/document")
         // file size checks? kekw
         const q = await prisma.qualification.findUnique({where: {id: qualId}});
         if (!q || req.user.id !== q.userId) {
-            return res.status(404).json({message: "Qualification DNE"});
+            // why tf do i keep doing fucking 404 instead of 403 for ts
+            return res.status(403).json({message: "Qualification DNE"});
         }
         // file upload TBD multer
         const destDir = `uploads/users/${req.user.id}/position_type/${q.positionTypeId}`;

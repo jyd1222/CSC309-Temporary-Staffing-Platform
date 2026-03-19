@@ -71,7 +71,7 @@ model PositionType {
 model Job {
   id Int @id @default(autoincrement())
   status String @default("open")
-  createdAt DateTime @default(now()) // keep original posting time for job listings
+  createdAt DateTime @default(now())
   positionTypeId Int
   positionType PositionType @relation(fields: [positionTypeId], references:[id])
   businessId Int 
@@ -118,9 +118,9 @@ model Negotiation {
   status String @default("active")
   candidateDecision String?
   businessDecision String?
-  jobId Int // one job can have multiple historical negotiations
+  jobId Int
   job Job @relation(fields: [jobId], references: [id], onDelete: Cascade)
-  interestId Int // one interest can be negotiated again after failure/expiry
+  interestId Int
   interest Interest @relation(fields: [interestId], references: [id], onDelete: Cascade)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

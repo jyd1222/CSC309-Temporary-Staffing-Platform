@@ -442,8 +442,8 @@ router.route("/me/jobs")
             where: {
                 businessId: req.user.id,
                 ...(posTypeId !== undefined ? {positionTypeId: posTypeId} : {}),
-                ...(salaryMin !== undefined ? {minSalary: {gte: salaryMin}} : {}),
-                ...(salaryMax !== undefined ? {maxSalary: {gte: salaryMax}} : {}),
+                ...(salaryMin !== undefined ? {minSalary: {gt: salaryMin}} : {}),
+                ...(salaryMax !== undefined ? {maxSalary: {gt: salaryMax}} : {}),
                 ...(startTime ? {startTime: {gte: startTime}} : {}),
                 ...(endTime ? {endTime: {lte: endTime}} : {})
             },
