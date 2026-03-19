@@ -5,7 +5,7 @@ const prisma = new PrismaClient();
 const router = Router();
 const {auth, userCheck} = require("./auth");
 const {isUserDiscoverable} = require("./jobutils");
-const { fdatasync } = require("fs");
+const { sysGlobals } = require("./sysglobals");
 
 router.route("/")
     .post(auth, userCheck, async (req, res) => {
@@ -83,6 +83,48 @@ router.route("/")
                 }
             });
         }
+        const expiresAt = new Date(new Date().getTime() + sysGlobals.negotiationWindow * 60 * 1000);
+        const curr = await prisma.negotiation.create({
+            data: {
+                expiresAt,
+                interestId: numId,
+                jobId: ce.linkedJob.id,
+            },
+            include: {
+                interest: {include: {linkedUser: true}},
+                job: {include: { linkedBusiness:true, positionType: true}}
+            }
+        });
+        return res.status(200).json({
+            id: curr.id,
+            status: curr.status,
+            createdAt: curr.createdAt,
+            updatedAt: curr.updatedAt,
+            expiresAt: curr.expiresAt,
+            job: {
+                id: curr.job.id,
+                status: curr.job.status,
+                position_type: {
+                    id: curr.job.positionType.id, name: curr.job.positionType.name
+                },
+                business: {
+                    id: curr.job.linkedBusiness.accountId, business_name: curr.job.linkedBusiness.name},
+                salary_min: curr.job.minSalary,
+                salary_max: curr.job.maxSalary,
+                start_time: curr.job.startTime,
+                end_time :curr.job.endTime
+                },
+            user: {
+                id: curr.interest.linkedUser.accountId,
+                first_name: curr.interest.linkedUser.firstName,
+                last_name :curr.interest.linkedUser.lastName
+            },
+            decisions: {
+                candidate: curr.candidateDecision,
+                business: curr.businessDecision
+            }
+        });
+
     })
     .all((req, res) => {
         res.status(405).json({message: "Method Not Allowed"});
