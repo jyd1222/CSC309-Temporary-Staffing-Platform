@@ -60,6 +60,9 @@ router.route("/")
             positionTypeId: {in: approvedIds}
         };
         if (pId !== undefined) {
+            if (!approvedIds.includes(pId)) {
+                return res.status(200).json({count: 0, results: []});
+            }
             where.positionTypeId = pId;
         }
         if (bId !== undefined) {
@@ -420,22 +423,24 @@ router.route("/:jobId/candidates")
             include: {linkedAccount: true}
         });
         const interests = await prisma.interest.findMany({where: {jobId}});
-        const interestMap = new Map();
-        for (const it of interests) {
-            interestMap.set(it.userId, it);
-        }
 
         const lst = [];
         for (const currUser of users) {
             if (!await isUserDiscoverable(currUser.accountId, currJob, now)) {
                 continue;
             }
-            const currInterest = interestMap.get(currUser.accountId);
+            let currInterest = null;
+            for (const it of interests) {
+                if (it.userId === currUser.accountId) {
+                    currInterest = it;
+                    break;
+                }
+            }
             lst.push({
                 id: currUser.accountId,
                 first_name: currUser.firstName,
                 last_name: currUser.lastName,
-                invited: !!(currInterest && currInterest.businessInterested === true)
+                invited: currInterest !== null && currInterest.businessInterested === true
             });
         }
 
