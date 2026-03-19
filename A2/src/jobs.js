@@ -225,9 +225,19 @@ router.route("/:jobId/no-show")
         }
         const now = new Date();
         const jobId = parseInt(req.params.jobId);
-        const currJob = await prisma.job.findUnique({where: {id: jobId}});
-        if (!currJob || currJob.businessId !== req.user.id) {
+        const currJob = await prisma.job.findUnique({
+            where: {id: jobId},
+            include: {
+                positionType: true,
+                linkedBusiness: true,
+                worker: true
+            }
+        });
+        if (!currJob) {
             return res.status(404).json({message: "Job not found"});
+        }
+        if (currJob.businessId !== req.user.id) {
+            return res.status(403).json({message: "Forbidden"});
         }
         const status = getJobStatus(currJob, now);
         const startMs = new Date(currJob.startTime).getTime();
@@ -240,7 +250,12 @@ router.route("/:jobId/no-show")
         const updated = await prisma.$transaction(async (tx) => {
             const changed = await tx.job.update({
                 where: {id: jobId},
-                data: {status: "canceled"}
+                data: {status: "canceled"},
+                include: {
+                    positionType: true,
+                    linkedBusiness: true,
+                    worker: true
+                }
             });
             if (currJob.workerId) {
                 await tx.account.update({
@@ -254,6 +269,23 @@ router.route("/:jobId/no-show")
         res.status(200).json({
             id: updated.id,
             status: "canceled",
+            position_type: {
+                id: updated.positionType.id,
+                name: updated.positionType.name
+            },
+            business: {
+                id: updated.linkedBusiness.accountId,
+                business_name: updated.linkedBusiness.name
+            },
+            worker: updated.worker ? {
+                id: updated.worker.accountId,
+                first_name: updated.worker.firstName,
+                last_name: updated.worker.lastName
+            } : null,
+            salary_min: updated.minSalary,
+            salary_max: updated.maxSalary,
+            start_time: updated.startTime,
+            end_time: updated.endTime,
             updatedAt: updated.updatedAt
         });
     })
