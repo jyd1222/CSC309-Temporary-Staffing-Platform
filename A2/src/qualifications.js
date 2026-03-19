@@ -291,8 +291,11 @@ router.route("/:qualificationId(\\d+)/document")
         }
         // file size checks? kekw
         const q = await prisma.qualification.findUnique({where: {id: qualId}});
-        if (!q || req.user.id !== q.userId) {
+        if (!q) {
             return res.status(404).json({message: "Qualification DNE"});
+        }
+        if (req.user.id !== q.userId) {
+            return res.status(403).json({message: "ts is not your qualification bro"});
         }
         // file upload TBD multer
         const destDir = `uploads/users/${req.user.id}/position_type/${q.positionTypeId}`;
