@@ -11,43 +11,6 @@ const {
 
 const router = Router();
 
-function formatJob(job, now, includeNote = false) {
-    const resp = {
-        id: job.id,
-        status: getJobStatus(job, now),
-        position_type: {
-            id: job.positionType.id,
-            name: job.positionType.name
-        },
-        business: {
-            id: job.linkedBusiness.accountId,
-            business_name: job.linkedBusiness.name
-        },
-        worker: job.worker ? {
-            id: job.worker.accountId,
-            first_name: job.worker.firstName,
-            last_name: job.worker.lastName
-        } : null,
-        salary_min: job.minSalary,
-        salary_max: job.maxSalary,
-        start_time: job.startTime,
-        end_time: job.endTime,
-        updatedAt: job.updatedAt
-    };
-    if (includeNote) {
-        resp.note = job.note;
-    }
-    return resp;
-}
-
-function parseNum(value) {
-    if (value === undefined) {
-        return undefined;
-    }
-    const parsed = Number(value);
-    return Number.isFinite(parsed) ? parsed : null;
-}
-
 router.route("/")
     .get(auth, async (req, res) => {
         if (req.user.role !== "regular") {
@@ -58,11 +21,11 @@ router.route("/")
         const nPage = parseInt(page) || 1;
         const nLim = parseInt(limit) || 10;
         const skip = (nPage - 1) * nLim;
-        const qLat = parseNum(lat);
-        const qLon = parseNum(lon);
+        const qLat = (lat !== undefined) ? Number(lat) : undefined;
+        const qLon = (lon !== undefined) ? Number(lon) : undefined;
         const pId = (position_type_id !== undefined) ? parseInt(position_type_id) : undefined;
         const bId = (business_id !== undefined) ? parseInt(business_id) : undefined;
-        if ((lat !== undefined && qLat === null) || (lon !== undefined && qLon === null)
+        if ((lat !== undefined && !Number.isFinite(qLat)) || (lon !== undefined && !Number.isFinite(qLon))
             || (position_type_id !== undefined && isNaN(pId))
             || (business_id !== undefined && isNaN(bId))) {
             return res.status(400).json({message: "Invalid query"});
@@ -93,12 +56,18 @@ router.route("/")
             return res.status(200).json({count: 0, results: []});
         }
 
+        const where = {
+            positionTypeId: {in: approvedIds}
+        };
+        if (pId !== undefined) {
+            where.positionTypeId = pId;
+        }
+        if (bId !== undefined) {
+            where.businessId = bId;
+        }
+
         const lst = await prisma.job.findMany({
-            where: {
-                positionTypeId: {in: approvedIds},
-                ...(pId !== undefined ? {positionTypeId: pId} : {}),
-                ...(bId !== undefined ? {businessId: bId} : {})
-            },
+            where,
             include: {
                 positionType: true,
                 linkedBusiness: true,
@@ -112,7 +81,28 @@ router.route("/")
             if (status !== "open") {
                 continue;
             }
-            const row = formatJob(currJob, now);
+            const row = {
+                id: currJob.id,
+                status: status,
+                position_type: {
+                    id: currJob.positionType.id,
+                    name: currJob.positionType.name
+                },
+                business: {
+                    id: currJob.linkedBusiness.accountId,
+                    business_name: currJob.linkedBusiness.name
+                },
+                worker: currJob.worker ? {
+                    id: currJob.worker.accountId,
+                    first_name: currJob.worker.firstName,
+                    last_name: currJob.worker.lastName
+                } : null,
+                salary_min: currJob.minSalary,
+                salary_max: currJob.maxSalary,
+                start_time: currJob.startTime,
+                end_time: currJob.endTime,
+                updatedAt: currJob.updatedAt
+            };
             // only include travel info when the user passes a location
             if (qLat !== undefined) {
                 const dd = getDistanceAndEta(currJob, qLat, qLon);
@@ -147,9 +137,10 @@ router.route("/:jobId(\\d+)")
     .get(auth, async (req, res) => {
         const now = new Date();
         const jobId = parseInt(req.params.jobId);
-        const qLat = parseNum(req.query.lat);
-        const qLon = parseNum(req.query.lon);
-        if ((req.query.lat !== undefined && qLat === null) || (req.query.lon !== undefined && qLon === null)) {
+        const qLat = (req.query.lat !== undefined) ? Number(req.query.lat) : undefined;
+        const qLon = (req.query.lon !== undefined) ? Number(req.query.lon) : undefined;
+        if ((req.query.lat !== undefined && !Number.isFinite(qLat))
+            || (req.query.lon !== undefined && !Number.isFinite(qLon))) {
             return res.status(400).json({message: "Invalid lat/lon"});
         }
         if ((qLat === undefined) !== (qLon === undefined)) {
@@ -188,7 +179,29 @@ router.route("/:jobId(\\d+)")
             return res.status(403).json({message: "Invalid role"});
         }
 
-        const resp = formatJob(currJob, now, true);
+        const resp = {
+            id: currJob.id,
+            status: status,
+            position_type: {
+                id: currJob.positionType.id,
+                name: currJob.positionType.name
+            },
+            business: {
+                id: currJob.linkedBusiness.accountId,
+                business_name: currJob.linkedBusiness.name
+            },
+            worker: currJob.worker ? {
+                id: currJob.worker.accountId,
+                first_name: currJob.worker.firstName,
+                last_name: currJob.worker.lastName
+            } : null,
+            note: currJob.note,
+            salary_min: currJob.minSalary,
+            salary_max: currJob.maxSalary,
+            start_time: currJob.startTime,
+            end_time: currJob.endTime,
+            updatedAt: currJob.updatedAt
+        };
         if (req.user.role === "regular" && qLat !== undefined) {
             const dd = getDistanceAndEta(currJob, qLat, qLon);
             resp.distance = dd.distance;
@@ -200,8 +213,13 @@ router.route("/:jobId(\\d+)")
         res.status(405).json({message: "Method Not Allowed"});
     });
 
-router.route("/:jobId(\\d+)/no-show")
-    .patch(auth, async (req, res) => {
+router.route("/:jobId/no-show")
+    .patch((req, res, next) => {
+        if (isNaN(parseInt(req.params.jobId))) {
+            return res.status(404).json({message: "Not Found."});
+        }
+        next();
+    }, auth, async (req, res) => {
         if (req.user.role !== "business") {
             return res.status(403).json({message: "You are not a business"});
         }
@@ -243,8 +261,13 @@ router.route("/:jobId(\\d+)/no-show")
         res.status(405).json({message: "Method Not Allowed"});
     });
 
-router.route("/:jobId(\\d+)/interested")
-    .patch(auth, async (req, res) => {
+router.route("/:jobId/interested")
+    .patch((req, res, next) => {
+        if (isNaN(parseInt(req.params.jobId))) {
+            return res.status(404).json({message: "Not Found."});
+        }
+        next();
+    }, auth, async (req, res) => {
         if (req.user.role !== "regular") {
             return res.status(403).json({message: "You are not a regular user"});
         }
@@ -340,8 +363,13 @@ router.route("/:jobId(\\d+)/interested")
         res.status(405).json({message: "Method Not Allowed"});
     });
 
-router.route("/:jobId(\\d+)/candidates")
-    .get(auth, async (req, res) => {
+router.route("/:jobId/candidates")
+    .get((req, res, next) => {
+        if (isNaN(parseInt(req.params.jobId))) {
+            return res.status(404).json({message: "Not Found."});
+        }
+        next();
+    }, auth, async (req, res) => {
         if (req.user.role !== "business") {
             return res.status(403).json({message: "You are not a business"});
         }
@@ -388,8 +416,13 @@ router.route("/:jobId(\\d+)/candidates")
         res.status(405).json({message: "Method Not Allowed"});
     });
 
-router.route("/:jobId(\\d+)/candidates/:userId(\\d+)")
-    .get(auth, async (req, res) => {
+router.route("/:jobId/candidates/:userId")
+    .get((req, res, next) => {
+        if (isNaN(parseInt(req.params.jobId)) || isNaN(parseInt(req.params.userId))) {
+            return res.status(404).json({message: "Not Found."});
+        }
+        next();
+    }, auth, async (req, res) => {
         if (req.user.role !== "business") {
             return res.status(403).json({message: "You are not a business"});
         }
@@ -470,8 +503,13 @@ router.route("/:jobId(\\d+)/candidates/:userId(\\d+)")
         res.status(405).json({message: "Method Not Allowed"});
     });
 
-router.route("/:jobId(\\d+)/candidates/:userId(\\d+)/interested")
-    .patch(auth, async (req, res) => {
+router.route("/:jobId/candidates/:userId/interested")
+    .patch((req, res, next) => {
+        if (isNaN(parseInt(req.params.jobId)) || isNaN(parseInt(req.params.userId))) {
+            return res.status(404).json({message: "Not Found."});
+        }
+        next();
+    }, auth, async (req, res) => {
         if (req.user.role !== "business") {
             return res.status(403).json({message: "You are not a business"});
         }
@@ -548,8 +586,13 @@ router.route("/:jobId(\\d+)/candidates/:userId(\\d+)/interested")
         res.status(405).json({message: "Method Not Allowed"});
     });
 
-router.route("/:jobId(\\d+)/interests")
-    .get(auth, async (req, res) => {
+router.route("/:jobId/interests")
+    .get((req, res, next) => {
+        if (isNaN(parseInt(req.params.jobId))) {
+            return res.status(404).json({message: "Not Found."});
+        }
+        next();
+    }, auth, async (req, res) => {
         if (req.user.role !== "business") {
             return res.status(403).json({message: "You are not a business"});
         }

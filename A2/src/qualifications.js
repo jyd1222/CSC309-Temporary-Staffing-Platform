@@ -168,7 +168,13 @@ router.route("/:qualificationId(\\d+)")
                 include: {linkedJob: true}
             });
             // use derived job state so expiring jobs stop exposing qualifications
-            const activeMatch = align.some(interest => getJobStatus(interest.linkedJob) === "open");
+            let activeMatch = false;
+            for (const interest of align) {
+                if (getJobStatus(interest.linkedJob) === "open") {
+                    activeMatch = true;
+                    break;
+                }
+            }
             if (!activeMatch) {
                 return res.status(403).json({message: "Not aligned"});
             }
@@ -273,8 +279,13 @@ const upload = multer({
 
     }
 });
-router.route("/:qualificationId(\\d+)/document")
-    .put(auth, (req, res, next) => {
+router.route("/:qualificationId/document")
+    .put((req, res, next) => {
+        if (isNaN(parseInt(req.params.qualificationId))) {
+            return res.status(404).json({message: "Not Found."});
+        }
+        next();
+    }, auth, (req, res, next) => {
         upload.single("file")(req, res, (e) => {
             if (e) {
                 return res.status(400).json({message: "Invalid file format"});

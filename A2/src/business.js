@@ -158,7 +158,10 @@ router.route("/")
             where.OR.push({ownerName: {contains: keyword}});
         }
         if (activated !== undefined) {
-            where.linkedAccount = {...where.linkedAccount, activated: (activated === "true")};
+            if (!where.linkedAccount) {
+                where.linkedAccount = {};
+            }
+            where.linkedAccount.activated = (activated === "true");
         }
         if (verified !== undefined) {
             where.verified = (verified === "true");
@@ -249,8 +252,13 @@ router.route("/me/avatar")
         res.status(405).json({message: "Method Not Allowed"});
     });
 
-router.route("/me/jobs/:jobId(\\d+)")
-    .patch(auth, async (req, res) => {
+router.route("/me/jobs/:jobId")
+    .patch((req, res, next) => {
+        if (isNaN(parseInt(req.params.jobId))) {
+            return res.status(404).json({message: "Not Found."});
+        }
+        next();
+    }, auth, async (req, res) => {
         if (req.user.role !== "business") {
             return res.status(403).json({message: "You are not a business"});
         }
@@ -332,7 +340,12 @@ router.route("/me/jobs/:jobId(\\d+)")
         if (note !== undefined) resp.note = updated.note;
         res.status(200).json(resp);
     })
-    .delete(auth, async (req, res) => {
+    .delete((req, res, next) => {
+        if (isNaN(parseInt(req.params.jobId))) {
+            return res.status(404).json({message: "Not Found."});
+        }
+        next();
+    }, auth, async (req, res) => {
         if (req.user.role !== "business") {
             return res.status(403).json({message: "You are not a business"});
         }
@@ -430,23 +443,44 @@ router.route("/me/jobs")
             if (Array.isArray(status)) {
                 statuses = status;
             } else {
-                statuses = String(status).split(",").map(s => s.trim()).filter(Boolean);
+                statuses = [];
+                const rawStatuses = String(status).split(",");
+                for (const s of rawStatuses) {
+                    const curr = s.trim();
+                    if (curr) {
+                        statuses.push(curr);
+                    }
+                }
             }
         }
         const validStatuses = ["open", "expired", "filled", "canceled", "completed"];
-        if (statuses.some(s => !validStatuses.includes(s))) {
-            return res.status(400).json({message: "Invalid status filter"});
+        for (const s of statuses) {
+            if (!validStatuses.includes(s)) {
+                return res.status(400).json({message: "Invalid status filter"});
+            }
+        }
+
+        const where = {
+            businessId: req.user.id
+        };
+        if (posTypeId !== undefined) {
+            where.positionTypeId = posTypeId;
+        }
+        if (salaryMin !== undefined) {
+            where.minSalary = {gt: salaryMin};
+        }
+        if (salaryMax !== undefined) {
+            where.maxSalary = {lt: salaryMax};
+        }
+        if (startTime) {
+            where.startTime = {gte: startTime};
+        }
+        if (endTime) {
+            where.endTime = {lte: endTime};
         }
 
         const rows = await prisma.job.findMany({
-            where: {
-                businessId: req.user.id,
-                ...(posTypeId !== undefined ? {positionTypeId: posTypeId} : {}),
-                ...(salaryMin !== undefined ? {minSalary: {gt: salaryMin}} : {}),
-                ...(salaryMax !== undefined ? {maxSalary: {lt: salaryMax}} : {}),
-                ...(startTime ? {startTime: {gte: startTime}} : {}),
-                ...(endTime ? {endTime: {lte: endTime}} : {})
-            },
+            where,
             include: {
                 positionType: true,
                 linkedBusiness: true,

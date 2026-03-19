@@ -27,22 +27,30 @@ function getJobStatus(job, now = new Date()) {
     return "open";
 }
 
-function haversineDistance(lat1, lon1, lat2, lon2) {
-    const toRad = (n) => (n * Math.PI) / 180;
+function getDistanceAndEta(job, userLat, userLon) {
+    const toRad = (deg) => deg * Math.PI / 180;
+
+    const lat1 = userLat;
+    const lon1 = userLon;
+    const lat2 = job.linkedBusiness.locationLat;
+    const lon2 = job.linkedBusiness.locationLong;
+
     const dLat = toRad(lat2 - lat1);
     const dLon = toRad(lon2 - lon1);
-    const a =
-        Math.sin(dLat / 2) ** 2 +
-        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
-    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-    return 6371.2 * c;
-}
 
-function getDistanceAndEta(job, lat, lon) {
-    const distance = haversineDistance(lat, lon, job.linkedBusiness.locationLat, job.linkedBusiness.locationLong);
+    const a =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(toRad(lat1)) *
+        Math.cos(toRad(lat2)) *
+        Math.sin(dLon / 2) * Math.sin(dLon / 2);
+
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+
+    const distance = 6371 * c; 
+
     return {
         distance: Number(distance.toFixed(1)),
-        eta: Math.round(distance / 30 * 60)
+        eta: Math.round(distance / 30 * 60) 
     };
 }
 
@@ -54,7 +62,7 @@ async function userHasApprovedQualification(userId, positionTypeId) {
             status: "approved"
         }
     });
-    return !!q;
+    return q !== null;
 }
 
 async function userHasActiveNegotiation(userId) {
@@ -68,7 +76,7 @@ async function userHasActiveNegotiation(userId) {
             }
         }
     });
-    return !!n;
+    return n !== null;
 }
 
 async function jobHasActiveNegotiation(jobId) {
@@ -80,28 +88,36 @@ async function jobHasActiveNegotiation(jobId) {
             expiresAt: { gt: now }
         }
     });
-    return !!n;
+    return n !== null;
 }
 
 async function userHasTimeConflict(userId, startTime, endTime, excludeJobId) {
+    const whereClause = { workerId: userId };
+
+    if (excludeJobId) {
+        whereClause.id = { not: excludeJobId };
+    }
+
     const jobs = await prisma.job.findMany({
-        where: {
-            workerId: userId,
-            ...(excludeJobId ? { id: { not: excludeJobId } } : {})
-        }
+        where: whereClause
     });
 
-    return jobs.some(j => {
-        const status = getJobStatus(j);
-        if (!["filled", "completed"].includes(status)) {
-            return false;
+    for (const job of jobs) {
+        const status = getJobStatus(job);
+        if (status !== "filled" && status !== "completed") {
+            continue;
         }
-        const a1 = new Date(j.startTime).getTime();
-        const a2 = new Date(j.endTime).getTime();
-        const b1 = new Date(startTime).getTime();
-        const b2 = new Date(endTime).getTime();
-        return a1 < b2 && b1 < a2;
-    });
+
+        const existingStart = new Date(job.startTime).getTime();
+        const existingEnd = new Date(job.endTime).getTime();
+        const newStart = new Date(startTime).getTime();
+        const newEnd = new Date(endTime).getTime();
+
+        if (existingStart < newEnd && newStart < existingEnd) {
+            return true;
+        }
+    }
+    return false;
 }
 
 async function isUserDiscoverable(userId, job, now = new Date()) {
