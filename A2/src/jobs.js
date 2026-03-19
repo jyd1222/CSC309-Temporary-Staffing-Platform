@@ -181,7 +181,6 @@ router.route("/:jobId(\\d+)")
             if (!hasQualification) {
                 return res.status(403).json({message: "Forbidden"});
             }
-            // regular users only keep access after close if they are the worker
             if (status !== "open" && currJob.workerId !== req.user.id) {
                 return res.status(404).json({message: "Job not found"});
             }
@@ -216,7 +215,6 @@ router.route("/:jobId(\\d+)/no-show")
         const startMs = new Date(currJob.startTime).getTime();
         const endMs = new Date(currJob.endTime).getTime();
         const nowMs = now.getTime();
-        // only an in-progress filled job can be reported as a no-show
         if (status !== "filled" || nowMs < startMs || nowMs >= endMs) {
             return res.status(409).json({message: "No-show can only be reported during an active filled job"});
         }
@@ -227,7 +225,6 @@ router.route("/:jobId(\\d+)/no-show")
                 data: {status: "canceled"}
             });
             if (currJob.workerId) {
-                // suspend the assigned worker together with the cancellation
                 await tx.account.update({
                     where: {id: currJob.workerId},
                     data: {suspended: true}
@@ -280,7 +277,6 @@ router.route("/:jobId(\\d+)/interested")
                 }
             }
         });
-        // do not allow changing interest while this user is negotiating the same job
         if (currNeg) {
             return res.status(409).json({message: "User is currently negotiating this job"});
         }
@@ -318,7 +314,6 @@ router.route("/:jobId(\\d+)/interested")
         }
 
         if (interested) {
-            // refresh availability when the user actively shows interest
             await prisma.user.update({
                 where: {accountId: req.user.id},
                 data: {
@@ -372,7 +367,6 @@ router.route("/:jobId(\\d+)/candidates")
 
         const lst = [];
         for (const currUser of users) {
-            // candidate lists only show users who are discoverable right now
             if (!await isUserDiscoverable(currUser.accountId, currJob, now)) {
                 continue;
             }
@@ -466,7 +460,6 @@ router.route("/:jobId(\\d+)/candidates/:userId(\\d+)")
                 end_time: currJob.endTime
             }
         };
-        // once the user is the filled worker, the business can see contact info
         if (currJob.workerId === userId) {
             resp.user.email = currUser.linkedAccount.email;
             resp.user.phone_number = currUser.linkedAccount.phoneNumber;
@@ -502,7 +495,6 @@ router.route("/:jobId(\\d+)/candidates/:userId(\\d+)/interested")
         if (!currUser) {
             return res.status(404).json({message: "User not found"});
         }
-        // only discoverable users can be invited into a job flow
         if (!await isUserDiscoverable(userId, currJob, now)) {
             return res.status(403).json({message: "Forbidden"});
         }
@@ -522,7 +514,7 @@ router.route("/:jobId(\\d+)/candidates/:userId(\\d+)/interested")
             }
             currInterest = await prisma.interest.update({
                 where: {id: currInterest.id},
-                data: {businessInterested: null}
+                data: {businessInterested: false}
             });
         } else if (!currInterest) {
             currInterest = await prisma.interest.create({

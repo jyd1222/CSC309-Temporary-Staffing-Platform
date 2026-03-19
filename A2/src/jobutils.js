@@ -2,7 +2,7 @@ const { PrismaClient } = require("@prisma/client");
 const prisma = new PrismaClient();
 const { sysGlobals } = require("./sysglobals");
 
-// derive the public-facing job status from stored fields and time
+
 function getJobStatus(job, now = new Date()) {
     const nowMs = now.getTime();
     const startMs = new Date(job.startTime).getTime();
@@ -27,7 +27,6 @@ function getJobStatus(job, now = new Date()) {
     return "open";
 }
 
-// compute straight-line distance in km between two coordinates
 function haversineDistance(lat1, lon1, lat2, lon2) {
     const toRad = (n) => (n * Math.PI) / 180;
     const dLat = toRad(lat2 - lat1);
@@ -39,7 +38,6 @@ function haversineDistance(lat1, lon1, lat2, lon2) {
     return 6371.2 * c;
 }
 
-// convert business location into distance and a simple ETA estimate
 function getDistanceAndEta(job, lat, lon) {
     const distance = haversineDistance(lat, lon, job.linkedBusiness.locationLat, job.linkedBusiness.locationLong);
     return {
@@ -48,7 +46,6 @@ function getDistanceAndEta(job, lat, lon) {
     };
 }
 
-// check whether the user is approved for this position type
 async function userHasApprovedQualification(userId, positionTypeId) {
     const q = await prisma.qualification.findFirst({
         where: {
@@ -60,7 +57,6 @@ async function userHasApprovedQualification(userId, positionTypeId) {
     return !!q;
 }
 
-// only live negotiations should block matching flows
 async function userHasActiveNegotiation(userId) {
     const now = new Date();
     const n = await prisma.negotiation.findFirst({
@@ -75,7 +71,6 @@ async function userHasActiveNegotiation(userId) {
     return !!n;
 }
 
-// businesses cannot edit/delete a job during an active negotiation
 async function jobHasActiveNegotiation(jobId) {
     const now = new Date();
     const n = await prisma.negotiation.findFirst({
@@ -88,7 +83,6 @@ async function jobHasActiveNegotiation(jobId) {
     return !!n;
 }
 
-// prevent assigning users to overlapping filled/completed jobs
 async function userHasTimeConflict(userId, startTime, endTime, excludeJobId) {
     const jobs = await prisma.job.findMany({
         where: {
@@ -125,7 +119,6 @@ async function isUserDiscoverable(userId, job, now = new Date()) {
     if (!user.available) {
         return false;
     }
-    // keep derived availability logic in one place for jobs-related routes
     if ((now.getTime() - new Date(user.lastSeen).getTime()) > sysGlobals.availabilityTimeout * 1000) {
         return false;
     }
