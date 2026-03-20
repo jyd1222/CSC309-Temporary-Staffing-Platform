@@ -78,12 +78,11 @@ router.route("/")
         if (currPos.hidden) {
             return res.status(404).json({message: "position hidden"});
         }
-        const e = await prisma.qualification.findFirst({
+        if (await prisma.qualification.findFirst({
             where: {
                 userId: req.user.id, positionTypeId: position_type_id
             }
-        });
-        if (e) {
+        })) {
             return res.status(409).json({message: "Qualification already exists"});
         }
 

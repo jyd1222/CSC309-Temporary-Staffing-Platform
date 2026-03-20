@@ -17,7 +17,7 @@ router.route("/")
             return res.status(403).json({message: "You are not a regular user"});
         }
         const now = new Date();
-        const {lat, lon, position_type_id, business_id, sort, order, page, limit} = req.query;
+        const {lat, lon, position_type_id, business_id, sort, order, page, limit} = req.query; 
         const nPage = parseInt(page) || 1;
         const nLim = parseInt(limit) || 10;
         const skip = (nPage - 1) * nLim;
@@ -143,7 +143,7 @@ router.route("/:jobId(\\d+)")
         const qLon = (req.query.lon !== undefined) ? Number(req.query.lon) : undefined;
         if ((req.query.lat !== undefined && !Number.isFinite(qLat))
             || (req.query.lon !== undefined && !Number.isFinite(qLon))) {
-            return res.status(400).json({message: "Invalid lat/lon"});
+            return res.status(400).json({message: "Invalid lat or lon"});
         }
         if ((qLat === undefined) !== (qLon === undefined)) {
             return res.status(400).json({message: "lat and lon must be provided together"});
@@ -170,8 +170,7 @@ router.route("/:jobId(\\d+)")
                 return res.status(404).json({message: "Job not found"});
             }
         } else if (req.user.role === "regular") {
-            const hasQualification = await hasApprovedQual(req.user.id, currJob.positionTypeId);
-            if (!hasQualification) {
+            if (!await hasApprovedQual(req.user.id, currJob.positionTypeId)) {
                 return res.status(403).json({message: "Forbidden"});
             }
             if (status !== "open" && currJob.workerId !== req.user.id) {
@@ -246,7 +245,7 @@ router.route("/:jobId/no-show")
         const endMs = new Date(currJob.endTime).getTime();
         const nowMs = now.getTime();
         if (status !== "filled" || nowMs < startMs || nowMs >= endMs) {
-            return res.status(409).json({message: "No-show can only be reported during an active filled job"});
+            return res.status(409).json({message: "job not in available time or not filled yet"});
         }
 
         const updated = await prisma.$transaction(async (tx) => {
@@ -319,12 +318,11 @@ router.route("/:jobId/interested")
         if (jobStatus(currJob, now) !== "open") {
             return res.status(409).json({message: "Job is no longer available"});
         }
-        const hasQualification = await hasApprovedQual(req.user.id, currJob.positionTypeId);
-        if (!hasQualification) {
+        if (!await hasApprovedQual(req.user.id, currJob.positionTypeId)) {
             return res.status(403).json({message: "Forbidden"});
         }
 
-        const currNeg = await prisma.negotiation.findFirst({
+        if (await prisma.negotiation.findFirst({
             where: {
                 jobId,
                 status: "active",
@@ -333,9 +331,8 @@ router.route("/:jobId/interested")
                     userId: req.user.id
                 }
             }
-        });
-        if (currNeg) {
-            return res.status(409).json({message: "User is currently negotiating this job"});
+        })) {
+            return res.status(409).json({message: "user is currently in a negotiation for this job"});
         }
 
         let currInterest = await prisma.interest.findUnique({
@@ -565,8 +562,7 @@ router.route("/:jobId/candidates/:userId/interested")
             return res.status(409).json({message: "Job is not open"});
         }
 
-        const currUser = await prisma.user.findUnique({where: {accountId: userId}});
-        if (!currUser) {
+        if (!await prisma.user.findUnique({where: {accountId: userId}})) {
             return res.status(404).json({message: "User not found"});
         }
         if (!await isUserDiscoverable(userId, currJob, now)) {
