@@ -68,8 +68,7 @@ router.route("/")
                 return res.status(400).json({message: "Missing params"});
             }
 
-        const e = await prisma.account.findUnique({where: {email}});
-        if (e) {
+        if (await prisma.account.findUnique({where: {email}})) {
             return res.status(409).json({message: "Account with this email already exists"});
         }
         const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -386,8 +385,7 @@ router.route("/me/jobs")
         if (!business || !business.verified) {
             return res.status(403).json({message: "Business is not allowed to create jobs"});
         }
-        const positionType = await prisma.positionType.findUnique({where: {id: position_type_id}});
-        if (!positionType) {
+        if (!await prisma.positionType.findUnique({where: {id: position_type_id}})) {
             return res.status(404).json({message: "Position type not found"});
         }
         const startTime = parseJobTime(start_time);

@@ -241,10 +241,9 @@ router.route("/:jobId/no-show")
             return res.status(403).json({message: "Forbidden"});
         }
         const status = jobStatus(currJob, now);
-        const startMs = new Date(currJob.startTime).getTime();
-        const endMs = new Date(currJob.endTime).getTime();
-        const nowMs = now.getTime();
-        if (status !== "filled" || nowMs < startMs || nowMs >= endMs) {
+        const start = new Date(currJob.startTime);
+        const end = new Date(currJob.endTime);
+        if (status !== "filled" || now < start || now >= end) {
             return res.status(409).json({message: "job not in available time or not filled yet"});
         }
 

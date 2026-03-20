@@ -4,16 +4,15 @@ const { sysGlobals } = require("./sysglobals");
 
 
 function jobStatus(job, now = new Date()) {
-    const nowMs = now.getTime();
-    const startMs = new Date(job.startTime).getTime();
-    const endMs = new Date(job.endTime).getTime();
-    const canNegotiate = startMs - nowMs >= sysGlobals.negotiationWindow * 1000;
+    const start = new Date(job.startTime);
+    const end = new Date(job.endTime);
+    const canNegotiate = start - now >= sysGlobals.negotiationWindow * 1000;
 
     if (job.status === "canceled") {
         return "canceled";
     }
     if (job.status === "filled") {
-        return (nowMs >= endMs) ? "completed" : "filled";
+        return (now >= end) ? "completed" : "filled";
     }
     if (job.status === "completed") {
         return "completed";
@@ -21,7 +20,7 @@ function jobStatus(job, now = new Date()) {
     if (job.status === "expired") {
         return "expired";
     }
-    if (nowMs >= startMs || nowMs >= endMs || !canNegotiate) {
+    if (now >= start || now >= end || !canNegotiate) {
         return "expired";
     }
     return "open";
