@@ -26,7 +26,7 @@ function jobStatus(job, now = new Date()) {
     return "open";
 }
 
-function distanceAndEta(job, userLat, userLon) {
+function distanceAndEta(job, userLat, userLon) { //haversine formula
     const degToRad = (deg) => deg * Math.PI / 180;
 
     const lat1 = userLat;
@@ -116,6 +116,8 @@ async function userTimeConflict(userId, startTime, endTime, excludeJobId) {
     return false;
 }
 
+//Discoverable = account activated + account not suspended + available + within inactivity window
+//               + user qualified + no active negotiation
 async function isUserDiscoverable(userId, job, now = new Date()) {
     const user = await prisma.user.findUnique({
         where: { accountId: userId },

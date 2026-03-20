@@ -12,7 +12,7 @@ const {
 const router = Router();
 
 router.route("/")
-    .get(auth, async (req, res) => {
+    .get(auth, async (req, res) => { //for fegular user qualification
         if (req.user.role !== "regular") {
             return res.status(403).json({message: "You are not a regular user"});
         }
@@ -25,6 +25,8 @@ router.route("/")
         const qLon = (lon !== undefined) ? Number(lon) : undefined;
         const pId = (position_type_id !== undefined) ? parseInt(position_type_id) : undefined;
         const bId = (business_id !== undefined) ? parseInt(business_id) : undefined;
+
+        
         if ((lat !== undefined && !Number.isFinite(qLat)) || (lon !== undefined && !Number.isFinite(qLon))
             || (position_type_id !== undefined && isNaN(pId))
             || (business_id !== undefined && isNaN(bId))) {
@@ -114,17 +116,38 @@ router.route("/")
             results.push(row);
         }
 
-        results.sort((a, b) => {
-            const av = a[currSort];
-            const bv = b[currSort];
-            if (av < bv) {
-                return currOrder === "asc" ? -1 : 1;
+        results.sort((a, b) => { //GET job sort
+            let av = a.start_time;
+            let bv = b.start_time;
+
+            if (currSort === "salary_min") {
+                av = a.salary_min;
+                bv = b.salary_min;
+            } else if (currSort === "salary_max") {
+                av = a.salary_max;
+                bv = b.salary_max;
+            } else if (currSort === "updatedAt") {
+                av = a.updatedAt;
+                bv = b.updatedAt;
+            } else if (currSort === "distance") {
+                av = a.distance;
+                bv = b.distance;
+            } else if (currSort === "eta") {
+                av = a.eta;
+                bv = b.eta;
             }
-            if (av > bv) {
-                return currOrder === "asc" ? 1 : -1;
+
+            if (currOrder === "asc") {
+                if (av < bv) return -1;
+                if (av > bv) return 1;
+                return 0;
             }
+
+            if (av < bv) return 1;
+            if (av > bv) return -1;
             return 0;
         });
+
 
         res.status(200).json({
             count: results.length,

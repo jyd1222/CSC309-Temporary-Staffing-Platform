@@ -83,7 +83,7 @@ router.route("/")
             return res.status(409).json({message: "Job not available"});
         }
         // negotiaton call
-        const expiresAt = new Date(new Date().getTime() + sysGlobals.negotiationWindow * 60 * 1000);
+        const expiresAt = new Date(new Date().getTime() + sysGlobals.negotiationWindow * 1000);
         const curr = await prisma.negotiation.create({
             data: {
                 expiresAt,
