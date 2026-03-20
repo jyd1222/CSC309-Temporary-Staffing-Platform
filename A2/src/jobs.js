@@ -21,17 +21,35 @@ router.route("/")
         const nPage = parseInt(page) || 1;
         const nLim = parseInt(limit) || 10;
         const skip = (nPage - 1) * nLim;
-        const qLat = (lat !== undefined) ? Number(lat) : undefined;
-        const qLon = (lon !== undefined) ? Number(lon) : undefined;
-        const pId = (position_type_id !== undefined) ? parseInt(position_type_id) : undefined;
-        const bId = (business_id !== undefined) ? parseInt(business_id) : undefined;
-
-        
-        if ((lat !== undefined && isNaN(qLat)) || (lon !== undefined && isNaN(qLon))
-            || (position_type_id !== undefined && isNaN(pId))
-            || (business_id !== undefined && isNaN(bId))) {
-            return res.status(400).json({message: "Invalid query"});
+        let qLat;
+        if (lat !== undefined) {
+            qLat = Number(lat);
+            if (isNaN(qLat)) {
+                return res.status(400).json({message: "Invalid lat"});
+            }
         }
+        let qLon;
+        if (lon !== undefined) {
+            qLon = Number();
+            if (isNaN(qLon)) {
+                return res.status(400).json({message: "Invalid lon"});
+            }
+        }
+        let pId;
+        if (position_type_id !== undefined) {
+            pId = parseInt(position_type_id);
+            if (isNaN(pId)) {
+                return res.status(400).json({message: "Invalid position_id"});
+            }
+        }
+        let bId;
+        if (business_id !== undefined) {
+            bId = parseInt(business_id);
+            if (isNaN(bId)) {
+                return res.status(400).json({message: "Invalid business_id"});
+            }
+        }
+
         if ((qLat === undefined) !== (qLon === undefined)) {
             return res.status(400).json({message: "lat and lon must be provided together"});
         }
@@ -160,11 +178,19 @@ router.route("/:jobId(\\d+)")
     .get(auth, async (req, res) => {
         const now = new Date();
         const jobId = parseInt(req.params.jobId);
-        const qLat = (req.query.lat !== undefined) ? Number(req.query.lat) : undefined;
-        const qLon = (req.query.lon !== undefined) ? Number(req.query.lon) : undefined;
-        if ((req.query.lat !== undefined && isNaN(qLat))
-            || (req.query.lon !== undefined && isNaN(qLon))) {
-            return res.status(400).json({message: "Invalid lat or lon"});
+        let qLat;
+        if (req.query.lat !== undefined) {
+            qLat = Number(req.query.lat);
+            if (isNaN(qLat)) {
+                return res.status(400).json({message: "Invalid lat or lon"});
+            }
+        }
+        let qLon;
+        if (req.query.lon !== undefined) {
+            qLon = Number(req.query.lon);
+            if (isNaN(qLon)) {
+                return res.status(400).json({message: "Invalid lat or lon"});
+            }
         }
         if ((qLat === undefined) !== (qLon === undefined)) {
             return res.status(400).json({message: "lat and lon must be provided together"});

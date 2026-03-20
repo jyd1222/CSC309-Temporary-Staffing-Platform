@@ -420,17 +420,40 @@ router.route("/me/jobs")
         const nPage = parseInt(page) || 1;
         const nLim = parseInt(limit) || 10;
         const skip = (nPage - 1) * nLim;
-        const posTypeId = (position_type_id !== undefined) ? parseInt(position_type_id) : undefined;
-        const salaryMin = (salary_min !== undefined) ? Number(salary_min) : undefined;
-        const salaryMax = (salary_max !== undefined) ? Number(salary_max) : undefined;
-        const startTime = (start_time !== undefined) ? parseJobTime(start_time) : undefined;
-        const endTime = (end_time !== undefined) ? parseJobTime(end_time) : undefined;
-        if ((position_type_id !== undefined && isNaN(posTypeId))
-            || (salary_min !== undefined && isNaN(salaryMin))
-            || (salary_max !== undefined && isNaN(salaryMax))
-            || (start_time !== undefined && !startTime)
-            || (end_time !== undefined && !endTime)) {
-            return res.status(400).json({message: "Invalid query"});
+        let posTypeId;
+        if (position_type_id !== undefined) {
+            posTypeId = parseInt(position_type_id);
+            if (isNaN(posTypeId)) {
+                return res.status(400).json({message: "Invalid position_type_id"});
+            }
+        }
+        let salaryMin;
+        if (salary_min !== undefined) {
+            salaryMin = Number(salary_min);
+            if (isNaN(salaryMin)) {
+                return res.status(400).json({message: "Invalid salary_min"});
+            }
+        }
+        let salaryMax;
+        if (salary_max !== undefined) {
+            salaryMax = Number(salary_max);
+            if (isNaN(salaryMax)) {
+                return res.status(400).json({message: "Invalid salary_max"});
+            }
+        }
+        let startTime;
+        if (start_time !== undefined) {
+            startTime = parseJobTime(start_time);
+            if (!startTime) {
+                return res.status(400).json({message: "Invalid start_time"});
+            }
+        }
+        let endTime;
+        if (end_time !== undefined) {
+            endTime = parseJobTime();
+            if (!endTime) {
+                return res.status(400).json({message: "Invalid end_time"});
+            }
         }
 
         let statuses = ["open", "filled"];
