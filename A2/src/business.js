@@ -281,13 +281,13 @@ router.route("/me/jobs/:jobId")
 
         const updates = {};
         if (salary_min !== undefined) {
-            if (!Number.isFinite(salary_min) || salary_min < 0) {
+            if (isNaN(salary_min) || salary_min < 0) {
                 return res.status(400).json({message: "Invalid salary_min"});
             }
             updates.minSalary = salary_min;
         }
         if (salary_max !== undefined) {
-            if (!Number.isFinite(salary_max)) {
+            if (isNaN(salary_max)) {
                 return res.status(400).json({message: "Invalid salary_max"});
             }
             updates.maxSalary = salary_max;
@@ -374,8 +374,8 @@ router.route("/me/jobs")
             || start_time === undefined || end_time === undefined) {
             return res.status(400).json({message: "Missing params"});
         }
-        if (!Number.isInteger(position_type_id) || !Number.isFinite(salary_min)
-            || !Number.isFinite(salary_max) || (note !== undefined && typeof note !== "string")) {
+        if (!Number.isInteger(position_type_id) || isNaN(salary_min)
+            || isNaN(salary_max) || (note !== undefined && typeof note !== "string")) {
             return res.status(400).json({message: "Invalid payload"});
         }
         if (salary_min < 0 || salary_max < salary_min) {
@@ -383,7 +383,7 @@ router.route("/me/jobs")
         }
         const business = await prisma.business.findUnique({where: {accountId: req.user.id}});
         if (!business || !business.verified) {
-            return res.status(403).json({message: "Business is not allowed to create jobs"});
+            return res.status(403).json({message: "business not verified"});
         }
         if (!await prisma.positionType.findUnique({where: {id: position_type_id}})) {
             return res.status(404).json({message: "Position type not found"});
@@ -426,8 +426,8 @@ router.route("/me/jobs")
         const startTime = (start_time !== undefined) ? parseJobTime(start_time) : undefined;
         const endTime = (end_time !== undefined) ? parseJobTime(end_time) : undefined;
         if ((position_type_id !== undefined && isNaN(posTypeId))
-            || (salary_min !== undefined && !Number.isFinite(salaryMin))
-            || (salary_max !== undefined && !Number.isFinite(salaryMax))
+            || (salary_min !== undefined && isNaN(salaryMin))
+            || (salary_max !== undefined && isNaN(salaryMax))
             || (start_time !== undefined && !startTime)
             || (end_time !== undefined && !endTime)) {
             return res.status(400).json({message: "Invalid query"});

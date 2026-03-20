@@ -27,7 +27,7 @@ router.route("/")
         const bId = (business_id !== undefined) ? parseInt(business_id) : undefined;
 
         
-        if ((lat !== undefined && !Number.isFinite(qLat)) || (lon !== undefined && !Number.isFinite(qLon))
+        if ((lat !== undefined && isNaN(qLat)) || (lon !== undefined && isNaN(qLon))
             || (position_type_id !== undefined && isNaN(pId))
             || (business_id !== undefined && isNaN(bId))) {
             return res.status(400).json({message: "Invalid query"});
@@ -58,9 +58,7 @@ router.route("/")
             return res.status(200).json({count: 0, results: []});
         }
 
-        const where = {
-            positionTypeId: {in: approvedIds}
-        };
+        const where = {positionTypeId: {in: approvedIds}};
         if (pId !== undefined) {
             if (!approvedIds.includes(pId)) {
                 return res.status(200).json({count: 0, results: []});
@@ -164,8 +162,8 @@ router.route("/:jobId(\\d+)")
         const jobId = parseInt(req.params.jobId);
         const qLat = (req.query.lat !== undefined) ? Number(req.query.lat) : undefined;
         const qLon = (req.query.lon !== undefined) ? Number(req.query.lon) : undefined;
-        if ((req.query.lat !== undefined && !Number.isFinite(qLat))
-            || (req.query.lon !== undefined && !Number.isFinite(qLon))) {
+        if ((req.query.lat !== undefined && isNaN(qLat))
+            || (req.query.lon !== undefined && isNaN(qLon))) {
             return res.status(400).json({message: "Invalid lat or lon"});
         }
         if ((qLat === undefined) !== (qLon === undefined)) {
