@@ -3,7 +3,7 @@ const prisma = new PrismaClient();
 const { sysGlobals } = require("./sysglobals");
 
 
-function getJobStatus(job, now = new Date()) {
+function jobStatus(job, now = new Date()) {
     const nowMs = now.getTime();
     const startMs = new Date(job.startTime).getTime();
     const endMs = new Date(job.endTime).getTime();
@@ -27,7 +27,7 @@ function getJobStatus(job, now = new Date()) {
     return "open";
 }
 
-function getDistanceAndEta(job, userLat, userLon) {
+function distanceAndEta(job, userLat, userLon) {
     const toRad = (deg) => deg * Math.PI / 180;
 
     const lat1 = userLat;
@@ -38,11 +38,8 @@ function getDistanceAndEta(job, userLat, userLon) {
     const dLat = toRad(lat2 - lat1);
     const dLon = toRad(lon2 - lon1);
 
-    const a =
-        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-        Math.cos(toRad(lat1)) *
-        Math.cos(toRad(lat2)) *
-        Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(toRad(lat1)) *
+        Math.cos(toRad(lat2)) *Math.sin(dLon / 2) * Math.sin(dLon / 2);
 
     const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 
@@ -54,7 +51,7 @@ function getDistanceAndEta(job, userLat, userLon) {
     };
 }
 
-async function userHasApprovedQualification(userId, positionTypeId) {
+async function hasApprovedQual(userId, positionTypeId) {
     const q = await prisma.qualification.findFirst({
         where: {
             userId,
@@ -65,7 +62,7 @@ async function userHasApprovedQualification(userId, positionTypeId) {
     return q !== null;
 }
 
-async function userHasActiveNegotiation(userId) {
+async function userHasActiveNeg(userId) {
     const now = new Date();
     const n = await prisma.negotiation.findFirst({
         where: {
@@ -79,7 +76,7 @@ async function userHasActiveNegotiation(userId) {
     return n !== null;
 }
 
-async function jobHasActiveNegotiation(jobId) {
+async function jobHasActiveNeg(jobId) {
     const now = new Date();
     const n = await prisma.negotiation.findFirst({
         where: {
@@ -91,7 +88,7 @@ async function jobHasActiveNegotiation(jobId) {
     return n !== null;
 }
 
-async function userHasTimeConflict(userId, startTime, endTime, excludeJobId) {
+async function userTimeConflict(userId, startTime, endTime, excludeJobId) {
     const whereClause = { workerId: userId };
 
     if (excludeJobId) {
@@ -103,7 +100,7 @@ async function userHasTimeConflict(userId, startTime, endTime, excludeJobId) {
     });
 
     for (const job of jobs) {
-        const status = getJobStatus(job);
+        const status = jobStatus(job);
         if (status !== "filled" && status !== "completed") {
             continue;
         }
@@ -137,13 +134,13 @@ async function isUserDiscoverable(userId, job, now = new Date()) {
     if ((now.getTime() - new Date(user.lastSeen).getTime()) > sysGlobals.availabilityTimeout * 1000) {
         return false;
     }
-    if (!await userHasApprovedQualification(userId, job.positionTypeId)) {
+    if (!await hasApprovedQual(userId, job.positionTypeId)) {
         return false;
     }
-    if (await userHasActiveNegotiation(userId)) {
+    if (await userHasActiveNeg(userId)) {
         return false;
     }
-    if (await userHasTimeConflict(userId, job.startTime, job.endTime, job.id)) {
+    if (await userTimeConflict(userId, job.startTime, job.endTime, job.id)) {
         return false;
     }
     return true;
@@ -151,11 +148,11 @@ async function isUserDiscoverable(userId, job, now = new Date()) {
 
 module.exports = {
     prisma,
-    getJobStatus,
-    getDistanceAndEta,
-    userHasApprovedQualification,
-    userHasActiveNegotiation,
-    jobHasActiveNegotiation,
-    userHasTimeConflict,
+    jobStatus,
+    distanceAndEta,
+    hasApprovedQual,
+    userHasActiveNeg,
+    jobHasActiveNeg,
+    userTimeConflict,
     isUserDiscoverable
 };

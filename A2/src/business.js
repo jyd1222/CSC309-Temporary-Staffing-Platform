@@ -6,7 +6,7 @@ const uuid = require("uuid");
 const jwt = require("jsonwebtoken");
 const {auth, adminCheck} = require("./auth");
 const { sysGlobals } = require("./sysglobals");
-const { getJobStatus, jobHasActiveNegotiation } = require("./jobutils");
+const { jobStatus, jobHasActiveNeg } = require("./jobutils");
 const router = Router();
 const multer = require("multer");
 const fs = require("fs");
@@ -19,7 +19,7 @@ function parseJobTime(value) {
 function toJobPayload(job) {
     return {
         id: job.id,
-        status: getJobStatus(job),
+        status: jobStatus(job),
         position_type: {
             id: job.positionType.id,
             name: job.positionType.name
@@ -49,7 +49,6 @@ function canScheduleJob(startTime, endTime, now) {
     if (endTime <= startTime || startTime <= now || endTime <= now) {
         return false;
     }
-    // keep timing checks aligned with the system globals used elsewhere
     const startGapMs = startTime.getTime() - now.getTime();
     const maxAheadMs = sysGlobals.jobStartWindow * 60 * 60 * 1000;
     const minNegotiationMs = sysGlobals.negotiationWindow * 1000;
@@ -84,7 +83,6 @@ router.route("/")
             return;
         }
         const hashedPwd = await bcrypt.hash(password,8);
-        // error checking location keys
         if (typeof location.lon !== "number" || typeof location.lat !== "number") {
             return res.status(400).json({message: "bad request"});
         }
@@ -275,11 +273,10 @@ router.route("/me/jobs/:jobId")
         if (!job || job.businessId !== req.user.id) {
             return res.status(404).json({message: "Job not found"});
         }
-        if (getJobStatus(job) !== "open") {
+        if (jobStatus(job) !== "open") {
             return res.status(409).json({message: "Job can no longer be modified"});
         }
-        // keep active negotiations from being invalidated mid-edit
-        if (await jobHasActiveNegotiation(jobId)) {
+        if (await jobHasActiveNeg(jobId)) {
             return res.status(409).json({message: "Job has an active negotiation"});
         }
 
@@ -354,11 +351,11 @@ router.route("/me/jobs/:jobId")
         if (!job || job.businessId !== req.user.id) {
             return res.status(404).json({message: "Job not found"});
         }
-        const status = getJobStatus(job);
+        const status = jobStatus(job);
         if (!["open", "expired"].includes(status)) {
             return res.status(409).json({message: "Only open or expired jobs can be deleted"});
         }
-        if (await jobHasActiveNegotiation(jobId)) {
+        if (await jobHasActiveNeg(jobId)) {
             return res.status(409).json({message: "Job has an active negotiation"});
         }
         await prisma.job.delete({where: {id: jobId}});
@@ -490,7 +487,7 @@ router.route("/me/jobs")
         const filtered = rows
             .map(job => ({
                 id: job.id,
-                status: getJobStatus(job),
+                status: jobStatus(job),
                 position_type: {
                     id: job.positionType.id,
                     name: job.positionType.name
@@ -528,7 +525,7 @@ router.route("/me")
         if (!found) {
             return res.status(404).json({message: "Business with this id not found"});
         }
-        // tests expects owner name wtf?
+        // tests expects owner name?
         res.status(200).json({
             id: req.user.id,
             business_name: found.name,

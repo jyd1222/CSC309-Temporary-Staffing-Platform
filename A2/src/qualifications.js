@@ -7,7 +7,7 @@ const {auth, adminCheck} = require("./auth");
 const multer = require("multer");
 const fs = require("fs");
 const path = require("path");
-const { getJobStatus } = require("./jobutils");
+const { jobStatus } = require("./jobutils");
 
 router.route("/")
     .get(auth, adminCheck, async (req, res) => {
@@ -170,7 +170,7 @@ router.route("/:qualificationId(\\d+)")
             // use derived job state so expiring jobs stop exposing qualifications
             let activeMatch = false;
             for (const interest of align) {
-                if (getJobStatus(interest.linkedJob) === "open") {
+                if (jobStatus(interest.linkedJob) === "open") {
                     activeMatch = true;
                     break;
                 }

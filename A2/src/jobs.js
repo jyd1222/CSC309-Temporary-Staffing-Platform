@@ -3,10 +3,10 @@ const { PrismaClient } = require("@prisma/client");
 const prisma = new PrismaClient();
 const {auth} = require("./auth");
 const {
-    getJobStatus,
-    getDistanceAndEta,
+    jobStatus,
+    distanceAndEta,
     isUserDiscoverable,
-    userHasApprovedQualification
+    hasApprovedQual
 } = require("./jobutils");
 
 const router = Router();
@@ -80,7 +80,7 @@ router.route("/")
 
         const results = [];
         for (const currJob of lst) {
-            const status = getJobStatus(currJob, now);
+            const status = jobStatus(currJob, now);
             if (status !== "open") {
                 continue;
             }
@@ -106,9 +106,8 @@ router.route("/")
                 end_time: currJob.endTime,
                 updatedAt: currJob.updatedAt
             };
-            // only include travel info when the user passes a location
             if (qLat !== undefined) {
-                const dd = getDistanceAndEta(currJob, qLat, qLon);
+                const dd = distanceAndEta(currJob, qLat, qLon);
                 row.distance = dd.distance;
                 row.eta = dd.eta;
             }
@@ -162,7 +161,7 @@ router.route("/:jobId(\\d+)")
             return res.status(404).json({message: "Job not found"});
         }
 
-        const status = getJobStatus(currJob, now);
+        const status = jobStatus(currJob, now);
         if (req.user.role === "business") {
             if (qLat !== undefined) {
                 return res.status(400).json({message: "Businesses cannot provide lat/lon"});
@@ -171,7 +170,7 @@ router.route("/:jobId(\\d+)")
                 return res.status(404).json({message: "Job not found"});
             }
         } else if (req.user.role === "regular") {
-            const hasQualification = await userHasApprovedQualification(req.user.id, currJob.positionTypeId);
+            const hasQualification = await hasApprovedQual(req.user.id, currJob.positionTypeId);
             if (!hasQualification) {
                 return res.status(403).json({message: "Forbidden"});
             }
@@ -206,7 +205,7 @@ router.route("/:jobId(\\d+)")
             updatedAt: currJob.updatedAt
         };
         if (req.user.role === "regular" && qLat !== undefined) {
-            const dd = getDistanceAndEta(currJob, qLat, qLon);
+            const dd = distanceAndEta(currJob, qLat, qLon);
             resp.distance = dd.distance;
             resp.eta = dd.eta;
         }
@@ -242,7 +241,7 @@ router.route("/:jobId/no-show")
         if (currJob.businessId !== req.user.id) {
             return res.status(403).json({message: "Forbidden"});
         }
-        const status = getJobStatus(currJob, now);
+        const status = jobStatus(currJob, now);
         const startMs = new Date(currJob.startTime).getTime();
         const endMs = new Date(currJob.endTime).getTime();
         const nowMs = now.getTime();
@@ -317,10 +316,10 @@ router.route("/:jobId/interested")
         if (!currJob) {
             return res.status(404).json({message: "Job not found"});
         }
-        if (getJobStatus(currJob, now) !== "open") {
+        if (jobStatus(currJob, now) !== "open") {
             return res.status(409).json({message: "Job is no longer available"});
         }
-        const hasQualification = await userHasApprovedQualification(req.user.id, currJob.positionTypeId);
+        const hasQualification = await hasApprovedQual(req.user.id, currJob.positionTypeId);
         if (!hasQualification) {
             return res.status(403).json({message: "Forbidden"});
         }
@@ -520,7 +519,7 @@ router.route("/:jobId/candidates/:userId")
             },
             job: {
                 id: currJob.id,
-                status: getJobStatus(currJob, now),
+                status: jobStatus(currJob, now),
                 position_type: {
                     id: currJob.positionType.id,
                     name: currJob.positionType.name,
@@ -562,7 +561,7 @@ router.route("/:jobId/candidates/:userId/interested")
         if (!currJob || currJob.businessId !== req.user.id) {
             return res.status(404).json({message: "Job not found"});
         }
-        if (getJobStatus(currJob, now) !== "open") {
+        if (jobStatus(currJob, now) !== "open") {
             return res.status(409).json({message: "Job is not open"});
         }
 
