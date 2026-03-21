@@ -1,3 +1,5 @@
+//This is for Availability and Discovery check
+
 const { PrismaClient } = require("@prisma/client");
 const prisma = new PrismaClient();
 const { sysGlobals } = require("./sysglobals");
@@ -26,29 +28,23 @@ function jobStatus(job, now = new Date()) {
     return "open";
 }
 
-function distanceAndEta(job, userLat, userLon) { //haversine formula
-    const degToRad = (deg) => deg * Math.PI / 180;
+function distanceAndEta(job, userLat, userLon) { 
+    const businessLat = job.linkedBusiness.locationLat * Math.PI / 180; //haversine formula
+    const businessLon = job.linkedBusiness.locationLong * Math.PI / 180;
+    const userLatRad = userLat * Math.PI / 180;
+    const userLonRad = userLon * Math.PI / 180;
+    const deltaLat = businessLat - userLatRad;
+    const deltaLon = businessLon - userLonRad;
 
-    const lat1 = userLat;
-    const lon1 = userLon;
-    const lat2 = job.linkedBusiness.locationLat;
-    const lon2 = job.linkedBusiness.locationLong;
-
-    const dLat = degToRad(lat2 - lat1);
-    const dLon = degToRad(lon2 - lon1);
-
-    const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(degToRad(lat1)) *
-        Math.cos(degToRad(lat2)) *Math.sin(dLon / 2) * Math.sin(dLon / 2);
-
-    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-
-    const distance = 6371 * c; 
-
+    const a = Math.sin(deltaLat / 2) * Math.sin(deltaLat / 2) + Math.cos(userLatRad) * Math.cos(businessLat)
+        * Math.sin(deltaLon / 2) * Math.sin(deltaLon / 2);
+    const distance = 2 * 6371.2 * Math.asin(Math.sqrt(a));
     return {
         distance: Number(distance.toFixed(1)),
-        eta: Math.round(distance / 30 * 60) 
+        eta: Math.round(distance / 30 * 60)
     };
 }
+
 
 async function hasApprovedQual(userId, positionTypeId) {
     const q = await prisma.qualification.findFirst({
