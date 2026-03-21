@@ -51,7 +51,7 @@ router.route("/")
         }
 
         if ((qLat === undefined) !== (qLon === undefined)) {
-            return res.status(400).json({message: "lat and lon must be provided together"});
+            return res.status(400).json({message: "must provide both lat and lon"});
         }
 
         const currSort = sort || "start_time";
@@ -198,7 +198,7 @@ router.route("/:jobId")
             }
         }
         if ((qLat === undefined) !== (qLon === undefined)) {
-            return res.status(400).json({message: "lat and lon must be provided together"});
+            return res.status(400).json({message: "must provide both lat and lon"});
         }
 
         const currJob = await prisma.job.findUnique({
@@ -216,7 +216,7 @@ router.route("/:jobId")
         const status = jobStatus(currJob, now);
         if (req.user.role === "business") {
             if (qLat !== undefined) {
-                return res.status(400).json({message: "Businesses cannot provide lat/lon"});
+                return res.status(400).json({message: "Businesses cannot provide lat or lon"});
             }
             if (currJob.businessId !== req.user.id) {
                 return res.status(404).json({message: "Job not found"});
