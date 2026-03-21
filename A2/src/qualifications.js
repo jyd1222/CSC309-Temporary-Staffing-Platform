@@ -116,8 +116,13 @@ router.route("/")
         res.status(405).json({message: "Method Not Allowed"});
     });
 
-router.route("/:qualificationId(\\d+)")
-    .get(auth, async (req, res) => {
+router.route("/:qualificationId")
+    .get((req, res, next) => {
+        if (isNaN(parseInt(req.params.qualificationId))) {
+            return res.status(404).json({message: "Not Found."});
+        }
+        next();
+    }, auth, async (req, res) => {
         const qualificationId = parseInt(req.params.qualificationId);
         const q = await prisma.qualification.findUnique({
             where: { id: qualificationId },
@@ -194,11 +199,13 @@ router.route("/:qualificationId(\\d+)")
         }
         res.status(200).json(resp);
     })
-    .patch(auth, async (req, res) => {
-        const qualificationId = parseInt(req.params.qualificationId);
-        if (isNaN(qualificationId)) {
-            return res.status(400).json({message: "Invalid qual id"});
+    .patch((req, res, next) => {
+        if (isNaN(parseInt(req.params.qualificationId))) {
+            return res.status(404).json({message: "Not Found."});
         }
+        next();
+    }, auth, async (req, res) => {
+        const qualificationId = parseInt(req.params.qualificationId);
         if (req.user.role === "business") {
             return res.status(403).json({message: "Businesses cant patch qualifications"});
         }

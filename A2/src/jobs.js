@@ -12,7 +12,7 @@ const {
 const router = Router();
 
 router.route("/")
-    .get(auth, async (req, res) => { //for fegular user qualification
+    .get(auth, async (req, res) => { 
         if (req.user.role !== "regular") {
             return res.status(403).json({message: "You are not a regular user"});
         }
@@ -30,7 +30,7 @@ router.route("/")
         }
         let qLon;
         if (lon !== undefined) {
-            qLon = Number();
+            qLon = Number(lon);
             if (isNaN(qLon)) {
                 return res.status(400).json({message: "Invalid lon"});
             }
@@ -132,7 +132,7 @@ router.route("/")
             results.push(row);
         }
 
-        results.sort((a, b) => { //GET job sort
+        results.sort((a, b) => { 
             let av = a.start_time;
             let bv = b.start_time;
 
@@ -174,8 +174,13 @@ router.route("/")
         res.status(405).json({message: "Method Not Allowed"});
     });
 
-router.route("/:jobId(\\d+)")
-    .get(auth, async (req, res) => {
+router.route("/:jobId")
+    .get((req, res, next) => {
+        if (isNaN(parseInt(req.params.jobId))) {
+            return res.status(404).json({message: "Not Found."});
+        }
+        next();
+    }, auth, async (req, res) => {
         const now = new Date();
         const jobId = parseInt(req.params.jobId);
         let qLat;
