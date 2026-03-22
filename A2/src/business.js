@@ -450,7 +450,7 @@ router.route("/me/jobs")
         }
         let endTime;
         if (end_time !== undefined) {
-            endTime = parseJobTime();
+            endTime = parseJobTime(end_time);
             if (!endTime) {
                 return res.status(400).json({message: "Invalid end_time"});
             }
@@ -485,10 +485,10 @@ router.route("/me/jobs")
             where.positionTypeId = posTypeId;
         }
         if (salaryMin !== undefined) {
-            where.minSalary = {gt: salaryMin};
+            where.minSalary = {gte: salaryMin};
         }
         if (salaryMax !== undefined) {
-            where.maxSalary = {lt: salaryMax};
+            where.maxSalary = {gte: salaryMax};
         }
         if (startTime) {
             where.startTime = {gte: startTime};
