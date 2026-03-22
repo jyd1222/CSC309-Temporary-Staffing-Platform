@@ -9,6 +9,7 @@ const { sysGlobals } = require("./sysglobals");
 
 router.route("/")
     .post(auth, userCheck, async (req, res) => {
+        const now = new Date();
         const {interest_id} = req.body;
         if (!interest_id) {
             res.status(400).json({message: "Request missing interest id."});
@@ -25,6 +26,15 @@ router.route("/")
         }
         if (! (ce.userId === req.user.id || ce.linkedJob.businessId === req.user.id)) {
             return res.status(404).json({message: "job not found for u"});
+        }
+        if (!ce.candidateInterested || !ce.businessInterested) {
+            return res.status(403).json({message: "No mutual interest"});
+        }
+        if (! await isUserDiscoverable(ce.userId, ce.linkedJob)) {
+            return res.status(403).json({message: "User not available"});
+        }
+        if (["filled","canceled","completed","expired"].includes(ce.linkedJob.status)) {
+            return res.status(409).json({message: "Job not available"});
         }
         const ng = await prisma.negotiation.findFirst({
             where: {
@@ -73,17 +83,8 @@ router.route("/")
                 }
             });
         }
-        if (!ce.candidateInterested || !ce.businessInterested) {
-            return res.status(403).json({message: "No mutual interest"});
-        }
-        if (! await isUserDiscoverable(ce.userId, ce.linkedJob)) {
-            return res.status(403).json({message: "User not available"});
-        }
-        if (["filled","canceled","completed","expired"].includes(ce.linkedJob.status)) {
-            return res.status(409).json({message: "Job not available"});
-        }
         // negotiaton call
-        const expiresAt = new Date(new Date().getTime() + sysGlobals.negotiationWindow * 1000);
+        const expiresAt = new Date(now.getTime() + sysGlobals.negotiationWindow * 1000);
         const curr = await prisma.negotiation.create({
             data: {
                 expiresAt,
