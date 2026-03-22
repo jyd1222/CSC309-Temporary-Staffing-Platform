@@ -31,8 +31,6 @@ async function intializeSuperuser() {
         },
         include: {linkedAccount: true}
     });
-    console.log(`Activated superuser created: ${admin.utorid} with email: ${admin.linkedAccount.email}`);
 }
 
 intializeSuperuser();
-// close prisma socket afterwards? will find out thru test
