@@ -30,7 +30,8 @@ router.route("/")
         if (!ce.candidateInterested || !ce.businessInterested) {
             return res.status(403).json({message: "No mutual interest"});
         }
-        if (["filled","canceled","completed","expired"].includes(ce.linkedJob.status)) {
+        // is job just not being populated properly or what
+        if (ce.linkedJob.status !== "open") {
             return res.status(409).json({message: "Job not available"});
         }
         const ng = await prisma.negotiation.findFirst({

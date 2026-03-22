@@ -112,9 +112,8 @@ async function userTimeConflict(userId, startTime, endTime, excludeJobId) {
     return false;
 }
 
-//Discoverable = account activated + account not suspended + available + within inactivity window
-//               + user qualified + no active negotiation
 async function isUserDiscoverable(userId, job, now = new Date()) {
+    // maybe too many chained queries here thats TLEing the job test in negotiation.js?
     const user = await prisma.user.findUnique({
         where: { accountId: userId },
         include: { linkedAccount: true }
