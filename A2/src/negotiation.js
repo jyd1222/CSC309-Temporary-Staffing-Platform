@@ -166,7 +166,6 @@ router.route("/me/decision")
             return res.status(409).json({message: "Negotiation not in a state to make a decision"});
         }
 
-
     })
     .all((req, res) => {
         res.status(405).json({message: "Method Not Allowed"});
@@ -175,7 +174,48 @@ router.route("/me/decision")
 router.route("/me")
     .get(auth, userCheck, async (req, res) => {
         // no payload
-
+        const ng = await prisma.negotiation.findFirst({
+            where: {
+                status: "active",
+                interest: {userId: req.user.id}
+            },
+            include :{
+                interest: {include: {linkedUser: true}},
+                job: {include: {linkedBusiness :true, positionType: true}}
+            }
+        });
+        if (!ng) {
+            return res.status(404).json({message: "user not in an active negotiation"});
+        }
+        return res.status(200).json({
+            id: ng.id,
+            status: ng.status,
+            createdAt: ng.createdAt,
+            updatedAt: ng.updatedAt,
+            expiresAt: ng.expiresAt,
+            job: {
+                id: ng.job.id,
+                status: ng.job.status,
+                position_type: {
+                    id: ng.job.positionType.id, name: ng.job.positionType.name
+                },
+                business: {
+                    id: ng.job.linkedBusiness.accountId, business_name: ng.job.linkedBusiness.name},
+                salary_min: ng.job.minSalary,
+                salary_max: ng.job.maxSalary,
+                start_time: ng.job.startTime,
+                end_time :ng.job.endTime
+                },
+            user: {
+                id: ng.interest.linkedUser.accountId,
+                first_name: ng.interest.linkedUser.firstName,
+                last_name :ng.interest.linkedUser.lastName
+            },
+            decisions: {
+                candidate: ng.candidateDecision,
+                business: ng.businessDecision
+            }
+        });
     })
     .all((req, res) => {
         res.status(405).json({message: "Method Not Allowed"});
