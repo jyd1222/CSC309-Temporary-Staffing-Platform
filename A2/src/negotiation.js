@@ -30,9 +30,6 @@ router.route("/")
         if (!ce.candidateInterested || !ce.businessInterested) {
             return res.status(403).json({message: "No mutual interest"});
         }
-        if (! await isUserDiscoverable(ce.userId, ce.linkedJob)) {
-            return res.status(403).json({message: "User not available"});
-        }
         if (["filled","canceled","completed","expired"].includes(ce.linkedJob.status)) {
             return res.status(409).json({message: "Job not available"});
         }
