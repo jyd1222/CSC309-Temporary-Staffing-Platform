@@ -4,7 +4,6 @@ const prisma = new PrismaClient();
 
 const router = Router();
 const {auth, userCheck} = require("./auth");
-const {isUserDiscoverable} = require("./jobutils");
 const { sysGlobals } = require("./sysglobals");
 
 router.route("/")
@@ -47,6 +46,7 @@ router.route("/")
                 job: {include: {linkedBusiness :true, positionType: true}}
             }
         });
+        // alr existing negotiation query.
         if (ng) {
             if (numId !== ng.interestId) {
                 return res.status(409).json({message: "Negotiation alr active"});
@@ -130,6 +130,42 @@ router.route("/")
 
 router.route("/me/decision")
     .patch(auth, userCheck, async (req, res) => {
+        const {decision, negotiation_id} = req.body;
+        if (!negotiation_id) {
+            res.status(400).json({message: "Request missing interest id."});
+            return;
+        }
+        const numId = parseInt(negotiation_id);
+        if (isNaN(numId)) {
+            res.status(400).json({message: "Pass in an integer for numId"});
+            return;
+        }
+        if (!decision) {
+            return res.status(400).json({message: "Missing decision param in body"});
+        }
+        if (decision !== "accept" || decision !== "reject") {
+            return res.status(400).json({message: "Invalid decision param"});
+        }
+        // 404 for NO negotiations found
+        // 409 if nego id doesnt match current users nego id,
+        // or negotiation for nego id isnt in a state where u can make a decision
+        const ng = await prisma.negotiation.findUnique({
+            where: {id: numId},
+            include: {
+                interest: { include: {linkedUser:true}},
+                job: {include: {linkedBusiness: true, positionType:true}}
+            }
+        });
+        if (!ng) {
+            res.status(404).json({message: "Negotiation does not exist"});
+        }
+        if (! ((ng.interest.userId === req.user.id) || (ng.job.businessId === req.user.id))) {
+            return res.status(404).json({message: "negotiation does not exist"});
+        }
+        if (ng.status !== "active") {
+            return res.status(409).json({message: "Negotiation not in a state to make a decision"});
+        }
+        
 
     })
     .all((req, res) => {
