@@ -1,5 +1,3 @@
-//This is for Availability and Discovery check
-
 const { PrismaClient } = require("@prisma/client");
 const prisma = new PrismaClient();
 const { sysGlobals } = require("./sysglobals");
