@@ -130,6 +130,7 @@ router.route("/")
 
 router.route("/me/decision")
     .patch(auth, userCheck, async (req, res) => {
+        const now = new Date();
         const {decision, negotiation_id} = req.body;
         if (!negotiation_id) {
             res.status(400).json({message: "Request missing interest id."});
@@ -143,7 +144,7 @@ router.route("/me/decision")
         if (!decision) {
             return res.status(400).json({message: "Missing decision param in body"});
         }
-        if (decision !== "accept" && decision !== "reject") {
+        if (decision !== "accept" && decision !== "decline") {
             return res.status(400).json({message: "Invalid decision param"});
         }
         // 404 for NO negotiations found
@@ -166,8 +167,57 @@ router.route("/me/decision")
             return res.status(409).json({message: "Negotiation not in a state to make a decision"});
         }
         // left
-        
+        if (ng.expiresAt < now) {
+            return res.status(409).json({message: "Negotiation expired"});
+        }
+        let userRegular = (req.user.id === ng.interest.userId);
+        let theirDecision = userRegular ? ng.businessDecision : ng.candidateDecision;
+        let _ddict = {status: "active"};
+        if (userRegular) {
+            _ddict.candidateDecision = decision;
+        } else {
+            _ddict.businessDecision = decision;
+        }
 
+        if (decision === "decline" || theirDecision === "decline"){
+            _ddict.status = "failed";
+            await prisma.interest.update({
+                data: {businessInterested: null, candidateInterested: null},
+                where: {id:ng.interestId},
+            });
+        } 
+        if (decision === "accept" && theirDecision === "accept") {
+            _ddict.status = "success";
+            await prisma.job.update({
+                data: {status: "filled", workerId: ng.interest.userId},
+                where: {id: ng.jobId}
+            });
+        }
+        if (["success","failed"].includes(_ddict.status)) {
+            await prisma.user.update({
+                data: {lastSeen: new Date()},
+                where: {accountId: ng.interest.userId}
+            })
+        }
+        const ud = await prisma.negotiation.update({
+            data: _ddict,
+            where: {id: numId},
+            include: {
+                interest: {include: { linkedUser: true}},
+                job: {include: {linkedBusiness: true, positionType: true}}
+            }
+        });
+        return res.status(200).json({
+            id: ud.id,
+            status: ud.status,
+            createdAt: ud.createdAt,
+            expiresAt: ud.expiresAt,
+            updatedAt: ud.updatedAt,
+            decisions: {
+                candidate: ud.candidateDecision,
+                business: ud.businessDecision
+            }
+        });
     })
     .all((req, res) => {
         res.status(405).json({message: "Method Not Allowed"});
