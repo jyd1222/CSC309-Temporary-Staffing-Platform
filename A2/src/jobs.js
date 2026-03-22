@@ -299,24 +299,21 @@ router.route("/:jobId/no-show")
             return res.status(409).json({message: "job not in available time or not filled yet"});
         }
 
-        const updated = await prisma.$transaction(async (tx) => {
-            const changed = await tx.job.update({
-                where: {id: jobId},
-                data: {status: "canceled"},
-                include: {
-                    positionType: true,
-                    linkedBusiness: true,
-                    worker: true
-                }
-            });
-            if (currJob.workerId) {
-                await tx.account.update({
-                    where: {id: currJob.workerId},
-                    data: {suspended: true}
-                });
+        const updated = await prisma.job.update({
+            where: {id: jobId},
+            data: {status: "canceled"},
+            include: {
+                positionType: true,
+                linkedBusiness: true,
+                worker: true
             }
-            return changed;
         });
+        if (currJob.workerId) {
+            await prisma.account.update({
+                where: {id: currJob.workerId},
+                data: {suspended: true}
+            });
+        }
 
         res.status(200).json({
             id: updated.id,
