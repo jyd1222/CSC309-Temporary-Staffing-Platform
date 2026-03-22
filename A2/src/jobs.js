@@ -394,7 +394,7 @@ router.route("/:jobId/interested")
 
         if (!interested) {
             if (!currInterest || currInterest.candidateInterested !== true) {
-                return res.status(400).json({message: "No existing interest to withdraw"});
+                return res.status(400).json({message: "Nothing to withdraw"});
             }
             currInterest = await prisma.interest.update({
                 where: {id: currInterest.id},
@@ -628,7 +628,7 @@ router.route("/:jobId/candidates/:userId/interested")
 
         if (!interested) {
             if (!currInterest || currInterest.businessInterested !== true) {
-                return res.status(400).json({message: "No existing invitation to withdraw"});
+                return res.status(400).json({message: "Nothing to withdraw"});
             }
             currInterest = await prisma.interest.update({
                 where: {id: currInterest.id},

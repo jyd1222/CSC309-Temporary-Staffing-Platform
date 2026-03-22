@@ -352,7 +352,7 @@ router.route("/me/jobs/:jobId")
         }
         const status = jobStatus(job);
         if (!["open", "expired"].includes(status)) {
-            return res.status(409).json({message: "You are only allowed to delete open/exoured jobs"});
+            return res.status(409).json({message: "You are only allowed to delete open/expired jobs"});
         }
         if (await jobHasActiveNeg(jobId)) {
             return res.status(409).json({message: "There is an active negotiation"});
