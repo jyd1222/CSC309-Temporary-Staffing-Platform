@@ -7,13 +7,7 @@ const router = Router();
 const {auth, userCheck, adminCheck} = require("./auth");
 
 router.route("/")
-    .get(async (req, res) => {
-        const token = req.headers["authorization"]?.split(" ")[1];
-        if (token) {
-            try {
-                req.user = jwt.verify(token,process.env.JWT_SECRET);
-            } catch {}
-        }
+    .get(auth, async (req, res) => {
         const {keyword, name, hidden, num_qualified, page, limit} = req.query;
         const pNum = parseInt(page) || 1;
         const pLimit = parseInt(limit) || 10;

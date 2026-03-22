@@ -165,6 +165,8 @@ router.route("/me/decision")
         if (ng.status !== "active") {
             return res.status(409).json({message: "Negotiation not in a state to make a decision"});
         }
+        // left
+        
 
     })
     .all((req, res) => {
