@@ -143,7 +143,7 @@ router.route("/me/decision")
         if (!decision) {
             return res.status(400).json({message: "Missing decision param in body"});
         }
-        if (decision !== "accept" || decision !== "reject") {
+        if (decision !== "accept" && decision !== "reject") {
             return res.status(400).json({message: "Invalid decision param"});
         }
         // 404 for NO negotiations found
@@ -157,7 +157,7 @@ router.route("/me/decision")
             }
         });
         if (!ng) {
-            res.status(404).json({message: "Negotiation does not exist"});
+            return res.status(404).json({message: "Negotiation does not exist"});
         }
         if (! ((ng.interest.userId === req.user.id) || (ng.job.businessId === req.user.id))) {
             return res.status(404).json({message: "negotiation does not exist"});
@@ -165,7 +165,7 @@ router.route("/me/decision")
         if (ng.status !== "active") {
             return res.status(409).json({message: "Negotiation not in a state to make a decision"});
         }
-        
+
 
     })
     .all((req, res) => {
