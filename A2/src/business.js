@@ -273,10 +273,10 @@ router.route("/me/jobs/:jobId")
             return res.status(404).json({message: "Job not found"});
         }
         if (jobStatus(job) !== "open") {
-            return res.status(409).json({message: "Job can no longer be modified"});
+            return res.status(409).json({message: "Job is no longer open"});
         }
         if (await jobHasActiveNeg(jobId)) {
-            return res.status(409).json({message: "Job has an active negotiation"});
+            return res.status(409).json({message: "There is an active negotiation"});
         }
 
         const updates = {};
@@ -302,13 +302,13 @@ router.route("/me/jobs/:jobId")
         const startTime = (start_time !== undefined) ? parseJobTime(start_time) : new Date(job.startTime);
         const endTime = (end_time !== undefined) ? parseJobTime(end_time) : new Date(job.endTime);
         if ((start_time !== undefined && !startTime) || (end_time !== undefined && !endTime)) {
-            return res.status(400).json({message: "Invalid time format"});
+            return res.status(400).json({message: "Invalid job times"});
         }
 
         const nextSalaryMin = (updates.minSalary !== undefined) ? updates.minSalary : job.minSalary;
         const nextSalaryMax = (updates.maxSalary !== undefined) ? updates.maxSalary : job.maxSalary;
         if (nextSalaryMax < nextSalaryMin) {
-            return res.status(400).json({message: "Invalid salary range"});
+            return res.status(400).json({message: "Invalid salary"});
         }
         if (!canScheduleJob(startTime, endTime, new Date())) {
             return res.status(400).json({message: "Invalid job times"});
@@ -352,10 +352,10 @@ router.route("/me/jobs/:jobId")
         }
         const status = jobStatus(job);
         if (!["open", "expired"].includes(status)) {
-            return res.status(409).json({message: "Only open or expired jobs can be deleted"});
+            return res.status(409).json({message: "You are only allowed to delete open/exoured jobs"});
         }
         if (await jobHasActiveNeg(jobId)) {
-            return res.status(409).json({message: "Job has an active negotiation"});
+            return res.status(409).json({message: "There is an active negotiation"});
         }
         await prisma.job.delete({where: {id: jobId}});
         res.status(204).end();
@@ -379,7 +379,7 @@ router.route("/me/jobs")
             return res.status(400).json({message: "Invalid payload"});
         }
         if (salary_min < 0 || salary_max < salary_min) {
-            return res.status(400).json({message: "Invalid salary range"});
+            return res.status(400).json({message: "Invalid salary"});
         }
         const business = await prisma.business.findUnique({where: {accountId: req.user.id}});
         if (!business || !business.verified) {
@@ -471,12 +471,16 @@ router.route("/me/jobs")
                 }
             }
         }
-        const validStatuses = ["open", "expired", "filled", "canceled", "completed"];
         for (const s of statuses) {
-            if (!validStatuses.includes(s)) {
-                return res.status(400).json({message: "Invalid status filter"});
+            if (s !== "open"
+                && s !== "expired"
+                && s !== "filled"
+                && s !== "canceled"
+                && s !== "completed") {
+                return res.status(400).json({message: "Invalid status"});
             }
         }
+
 
         const where = {
             businessId: req.user.id
