@@ -177,7 +177,10 @@ router.route("/me")
         const ng = await prisma.negotiation.findFirst({
             where: {
                 status: "active",
-                interest: {userId: req.user.id}
+                OR: [
+                    {interest: {userId: req.user.id}},
+                    {job:{businessId: req.user.id}}
+                ]
             },
             include :{
                 interest: {include: {linkedUser: true}},
