@@ -9,6 +9,7 @@ const {auth, adminCheck} = require("./auth");
 const multer = require("multer");
 const fs = require("fs");
 const path = require("path");
+const { sysGlobals } = require("./sysglobals");
 
 router.route("/")
     .post(async (req, res) => {
@@ -253,7 +254,7 @@ router.route("/me")
         /////
         //// TODO: SYSTEM AVAILABILITY STUFF FOR user available ONLY CHANGE REPORT JSON.
         ////
-        const aval = user.user.available && (now - user.user.lastSeen) < time;
+        const aval = user.user.available && (now.getTime() - user.user.lastSeen.getTime()) < sysGlobals.availabilityTimeout * 1000;
         res.status(200).json({
             id: user.id,
             first_name: user.user.firstName,
