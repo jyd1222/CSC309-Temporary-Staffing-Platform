@@ -97,14 +97,16 @@ router.route("/")
             }
         });
         if (io) {
-            let sockets = await io.fetchSockets();
-            io.to(`account:${ce.linkedJob.businessId}`).emit("negotiation:started", {negotiation_id: curr.id});
-            io.to(`account:${ce.userId}`).emit("negotiation:started", {negotiation_id: curr.id});
-            for (let socket of sockets) {
-                if (ce.userId === socket.userId || ce.linkedJob.businessId === socket.userId) {
-                    socket.join(`negotiation:${curr.id}`);
-                }
+            let candidateSockets = await io.in(`account:${ce.userId}`).fetchSockets();
+            for (let c of candidateSockets) {
+                c.join(`negotiation:${curr.id}`);
             }
+            let businessSocks = await io.in(`account:${ce.linkedJob.businessId}`).fetchSockets();
+            for (let b of businessSocks) {
+                b.join(`negotiation:${curr.id}`);
+            }
+            io.to(`account:${ce.userId}`).emit("negotiation:started", {negotiation_id: curr.id});
+            io.to(`account:${ce.linkedJob.businessId}`).emit("negotiation:started", {negotiation_id: curr.id});
         }
         return res.status(201).json({
             id: curr.id,
