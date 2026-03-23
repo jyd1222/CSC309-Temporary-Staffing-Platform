@@ -5,6 +5,7 @@ const prisma = new PrismaClient();
 const router = Router();
 const {auth, userCheck} = require("./auth");
 const { sysGlobals } = require("./sysglobals");
+const {attach_sockets, _io} = require("./socket");
 
 router.route("/")
     .post(auth, userCheck, async (req, res) => {
@@ -82,6 +83,7 @@ router.route("/")
             });
         }
         // negotiaton call
+        const io = _io();
         const expiresAt = new Date(now.getTime() + sysGlobals.negotiationWindow * 1000);
         const curr = await prisma.negotiation.create({
             data: {
@@ -94,6 +96,16 @@ router.route("/")
                 job: {include: { linkedBusiness:true, positionType: true}}
             }
         });
+        if (io) {
+            let sockets = await io.fetchSockets();
+            io.to(`account:${ce.linkedJob.businessId}`).emit("negotiation:started", {negotiation_id: curr.id});
+            io.to(`account:${ce.userId}`).emit("negotiation:started", {negotiation_id: curr.id});
+            for (let socket of sockets) {
+                if (ce.userId === socket.userId || ce.linkedJob.businessId === socket.userId) {
+                    socket.join(`negotiation:${curr.id}`);
+                }
+            }
+        }
         return res.status(201).json({
             id: curr.id,
             status: curr.status,
