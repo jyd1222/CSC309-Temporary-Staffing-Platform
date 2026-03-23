@@ -243,6 +243,7 @@ router.route("/me/resume")
 
 router.route("/me")
     .get(auth, async (req, res) => {
+        now = new Date();
         // req.user has the role and id.
         if (req.user.role !== "regular") {
             res.status(403).json({message: "Not a regular user"});
