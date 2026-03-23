@@ -22,6 +22,7 @@ function attach_sockets(server) {
       socket.disconnect();
       return;
     }
+    // payload reception = socket.on from client
     socket.on("negotiation:message", async (payload) => {
       const {negotiation_id, text} = payload;
       if (!socket.userId) {
@@ -68,6 +69,7 @@ function attach_sockets(server) {
         return;
       }
       const now = new Date();
+      // and server RESPONSE = io.to. 
       io.to(`negotiation:${nId}`).emit("negotiation:message", {
         negotiation_id: nId,
         sender: {
