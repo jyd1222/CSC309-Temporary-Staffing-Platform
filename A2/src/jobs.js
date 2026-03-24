@@ -611,43 +611,50 @@ router.route("/:jobId/candidates/:userId/interested")
             return res.status(409).json({message: "Job is not open"});
         }
 
-        if (!await prisma.user.findUnique({where: {accountId: userId}})) {
+        const currUser = await prisma.user.findUnique({where: {accountId: userId}});
+        if (!currUser) {
             return res.status(404).json({message: "User not found"});
         }
 
-        let currInterest = await prisma.interest.findUnique({
+        if (!await isUserDiscoverable(userId, currJob, now)) {
+            return res.status(403).json({message: "Forbidden"});
+        }
+
+        let currInterest = await prisma.interest.findFirst({
             where: {
-                jobId_userId: {
-                    jobId,
-                    userId
-                }
+                jobId: jobId,
+                userId: userId
             }
         });
 
-        if (!interested) {
+        let nextBusinessInterested = null;
+
+        if (interested === true) {
+            nextBusinessInterested = true;
+        } else {
             if (!currInterest || currInterest.businessInterested !== true) {
                 return res.status(400).json({message: "Nothing to withdraw"});
             }
-            currInterest = await prisma.interest.update({
-                where: {id: currInterest.id},
-                data: {businessInterested: false}
-            });
-        } else if (!currInterest) {
+            nextBusinessInterested = null;
+        }
+
+        if (!currInterest) {
             currInterest = await prisma.interest.create({
                 data: {
-                    jobId,
-                    userId,
-                    businessInterested: true
+                    jobId: jobId,
+                    userId: userId,
+                    candidateInterested: null,
+                    businessInterested: nextBusinessInterested
                 }
             });
         } else {
             currInterest = await prisma.interest.update({
                 where: {id: currInterest.id},
-                data: {businessInterested: true}
+                data: {businessInterested: nextBusinessInterested}
             });
         }
 
-        res.status(200).json({
+        const response = {
             id: currInterest.id,
             job_id: currInterest.jobId,
             candidate: {
@@ -658,7 +665,9 @@ router.route("/:jobId/candidates/:userId/interested")
                 id: req.user.id,
                 interested: currInterest.businessInterested
             }
-        });
+        };
+
+        res.status(200).json(response);
     })
     .all((req, res) => {
         res.status(405).json({message: "Method Not Allowed"});
