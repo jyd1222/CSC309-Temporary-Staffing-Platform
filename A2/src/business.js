@@ -456,7 +456,7 @@ router.route("/me/jobs")
             }
         }
 
-        let statuses = ["open", "filled"];
+        let statuses = ["open", "expired", "filled", "canceled", "completed"];
         if (status !== undefined) {
             if (Array.isArray(status)) {
                 statuses = status;
@@ -528,8 +528,8 @@ router.route("/me/jobs")
                 start_time: job.startTime,
                 end_time: job.endTime,
                 updatedAt: job.updatedAt
-            }))
-            .filter(job => statuses.includes(job.status));
+            }));
+            // .filter(job => statuses.includes(job.status));
 
         res.status(200).json({
             count: filtered.length,

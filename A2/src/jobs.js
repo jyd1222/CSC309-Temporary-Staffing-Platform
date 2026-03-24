@@ -78,9 +78,9 @@ router.route("/")
 
         const where = {positionTypeId: {in: approvedIds}};
         if (pId !== undefined) {
-            if (!approvedIds.includes(pId)) {
-                return res.status(200).json({count: 0, results: []});
-            }
+            // if (!approvedIds.includes(pId)) {
+            //     return res.status(200).json({count: 0, results: []});
+            // }
             where.positionTypeId = pId;
         }
         if (bId !== undefined) {
@@ -415,15 +415,15 @@ router.route("/:jobId/interested")
             });
         }
 
-        if (interested) {
-            await prisma.user.update({
-                where: {accountId: req.user.id},
-                data: {
-                    available: true,
-                    lastSeen: now
-                }
-            });
-        }
+        // if (interested) {
+        //     await prisma.user.update({
+        //         where: {accountId: req.user.id},
+        //         data: {
+        //             available: true,
+        //             lastSeen: now
+        //         }
+        //     });
+        // }
 
         res.status(200).json({
             id: currInterest.id,
@@ -680,8 +680,7 @@ router.route("/:jobId/interests")
 
         const lst = await prisma.interest.findMany({
             where: {
-                jobId,
-                candidateInterested: true
+                jobId
             },
             include: {
                 linkedUser: true
