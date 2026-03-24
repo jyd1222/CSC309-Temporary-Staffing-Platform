@@ -613,9 +613,6 @@ router.route("/:jobId/candidates/:userId/interested")
         if (!await prisma.user.findUnique({where: {accountId: userId}})) {
             return res.status(404).json({message: "User not found"});
         }
-        if (!await isUserDiscoverable(userId, currJob, now)) {
-            return res.status(403).json({message: "Forbidden"});
-        }
 
         let currInterest = await prisma.interest.findUnique({
             where: {
