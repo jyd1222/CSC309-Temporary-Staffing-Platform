@@ -392,38 +392,44 @@ router.route("/:jobId/interested")
             }
         });
 
-        if (!interested) {
+        let nextCandidateInterested = null;
+
+        if (interested === true) {
+            nextCandidateInterested = true;
+        } else {
             if (!currInterest || currInterest.candidateInterested !== true) {
-                return res.status(400).json({message: "Nothing to withdraw"});
+                return res.status(400).json({ message: "Nothing to withdraw" });
             }
-            currInterest = await prisma.interest.update({
-                where: {id: currInterest.id},
-                data: {candidateInterested: null}
-            });
-        } else if (!currInterest) {
+            nextCandidateInterested = null;
+        }
+
+        if (!currInterest) {
             currInterest = await prisma.interest.create({
                 data: {
                     jobId,
                     userId: req.user.id,
-                    candidateInterested: true
+                    candidateInterested: nextCandidateInterested
                 }
             });
         } else {
             currInterest = await prisma.interest.update({
-                where: {id: currInterest.id},
-                data: {candidateInterested: true}
+                where: { id: currInterest.id },
+                data: {
+                    candidateInterested: nextCandidateInterested
+                }
             });
         }
 
-        // if (interested) {
-        //     await prisma.user.update({
-        //         where: {accountId: req.user.id},
-        //         data: {
-        //             available: true,
-        //             lastSeen: now
-        //         }
-        //     });
-        // }
+        if (interested === true) {
+            await prisma.user.update({
+                where: {accountId: req.user.id},
+                data: {
+                    available: true,
+                    lastSeen: now
+                }
+            });
+        }
+
 
         res.status(200).json({
             id: currInterest.id,
