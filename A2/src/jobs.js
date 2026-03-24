@@ -530,11 +530,6 @@ router.route("/:jobId/candidates/:userId")
             return res.status(404).json({message: "User not found"});
         }
 
-        const filledWorker = (currJob.workerId === userId) && (now.getTime() < new Date(currJob.endTime).getTime());
-        if (!filledWorker && !await isUserDiscoverable(userId, currJob, now)) {
-            return res.status(403).json({message: "Forbidden"});
-        }
-
         const currQual = await prisma.qualification.findFirst({
             where: {
                 userId,
