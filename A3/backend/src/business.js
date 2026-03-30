@@ -77,10 +77,10 @@ router.route("/")
             return;
         }
         const pwdRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]).{8,20}$/;
-        if (!pwdRegex.test(password)) {
-            res.status(400).json({message: "Password is missing one or more requirements."});
-            return;
-        }
+        //if (!pwdRegex.test(password)) {
+        //    res.status(400).json({message: "Password is missing one or more requirements."});
+        //    return;
+        //}
         const hashedPwd = await bcrypt.hash(password,8);
         if (typeof location.lon !== "number" || typeof location.lat !== "number") {
             return res.status(400).json({message: "bad request"});

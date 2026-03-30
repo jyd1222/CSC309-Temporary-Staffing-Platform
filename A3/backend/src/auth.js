@@ -129,10 +129,10 @@ router.route("/resets/:resetToken")
         const ud = {resetToken: null, activated: true};
         if (password) {
             const pwdRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]).{8,20}$/;
-            if (!pwdRegex.test(password)) {
-                res.status(400).json({message: "Password is missing one or more requirements."});
-                return;
-            }
+            //if (!pwdRegex.test(password)) {
+            //    res.status(400).json({message: "Password is missing one or more requirements."});
+            //    return;
+            //}
             ud.password = await bcrypt.hash(password, 8);
         }
         await prisma.account.update({

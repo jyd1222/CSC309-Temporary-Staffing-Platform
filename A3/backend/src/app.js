@@ -4,11 +4,21 @@ const express = require("express");
 const { rmSync } = require("fs");
 const { parse } = require("path");
 const { RemoteSocket } = require("socket.io");
+const cors = require("cors");
 require("dotenv").config();
+
+const FRONTEND_URL = process.env.FRONTEND_URL || "http://localhost:5173";
 
 function create_app() {
     const app = express();
+    app.use(cors({
+        origin: FRONTEND_URL,
+          methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'],
+          allowedHeaders: ['Content-Type', 'Authorization'],
+          credentials: true
+        }));
     app.use(express.json());
+
     const userRouter = require("./user");
     const {router: authRouter, auth, adminCheck, userCheck} = require("./auth");
     const negotiationRouter = require("./negotiation");

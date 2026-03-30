@@ -29,10 +29,10 @@ router.route("/")
         const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
         const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
         const pwdRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]).{8,20}$/;
-        if (!pwdRegex.test(password)) {
-            res.status(400).json({message: "Password is missing one or more requirements."});
-            return;
-        }
+        //if (!pwdRegex.test(password)) {
+        //    res.status(400).json({message: "Password is missing one or more requirements."});
+        //    return;
+        //}
         if (!emailRegex.test(email)) {
             res.status(400).json({message: "Incorrect email format"});
             return;
