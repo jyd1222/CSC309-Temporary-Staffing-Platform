@@ -5,7 +5,9 @@ node_modules
 prisma/dev*
 *~
 .env
+.env.*
+!.env.example
 .DS_Store
 .vscode/
-package-lock.json
+uploads/
 coverage/

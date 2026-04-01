@@ -6,10 +6,16 @@ import { BrowserRouter } from "react-router-dom";
 import { AuthProvider } from "./contexts/AuthContext";
 import App from "./App";
 
+/*
+ * Provider composition starts at the application entry point so every route
+ * can rely on a single router instance and a single shared auth context.
+ * As more global concerns appear later, they can be layered here in a clear
+ * top-down order.
+ */
 ReactDOM.createRoot(document.getElementById("root")).render(
   <BrowserRouter>
     <AuthProvider>
       <App />
     </AuthProvider>
-  </BrowserRouter>
+  </BrowserRouter>,
 );

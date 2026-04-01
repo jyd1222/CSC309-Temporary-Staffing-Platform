@@ -9,6 +9,16 @@ function getToken() {
 async function request(endpoint, options = {}) {
   const { body, method = "GET", headers = {}, isFormData = false } = options;
 
+  /*
+   * This request helper standardizes every frontend call to the backend.
+   * Centralizing the fetch logic here gives us one place to manage:
+   * - auth headers,
+   * - JSON vs multipart payload handling,
+   * - backend error normalization.
+   *
+   * As the frontend grows, this file is also the natural place to add
+   * request tracing, refresh-token behavior, or global error hooks.
+   */
   const config = {
     method,
     headers: {
@@ -16,14 +26,11 @@ async function request(endpoint, options = {}) {
     },
   };
 
-  // attach auth token if we have one
   const token = getToken();
   if (token) {
-    config.headers["Authorization"] = `Bearer ${token}`;
+    config.headers.Authorization = `Bearer ${token}`;
   }
 
-  // if it's FormData (file uploads), let the browser set Content-Type
-  // otherwise, set JSON content type
   if (body && !isFormData) {
     config.headers["Content-Type"] = "application/json";
     config.body = JSON.stringify(body);
@@ -41,7 +48,10 @@ async function request(endpoint, options = {}) {
   }
 
   if (!response.ok) {
-    throw { status: response.status, message: data?.message || "Something went wrong" };
+    const error = new Error(data?.message || "Something went wrong");
+    error.status = response.status;
+    error.payload = data;
+    throw error;
   }
 
   return data;
