@@ -1,0 +1,320 @@
+/* Codex completed: styles extracted for the business jobs workflow so JSX can focus on data flow and structure. */
+
+.page {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.panel {
+  padding: 1.5rem;
+  border-radius: 18px;
+  border: 1px solid #d7dbe0;
+  background-color: #ffffff;
+}
+
+.headerRow {
+  display: flex;
+  justify-content: space-between;
+  gap: 1.5rem;
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+
+.headerCopy {
+  display: grid;
+  gap: 0.5rem;
+  max-width: 760px;
+}
+
+.eyebrow {
+  margin: 0;
+  color: #46607f;
+  font-weight: 700;
+}
+
+.title {
+  margin: 0;
+}
+
+.summary {
+  margin: 0;
+  line-height: 1.7;
+}
+
+.helperText {
+  margin: 1rem 0 0;
+  line-height: 1.7;
+}
+
+.sectionTitle {
+  margin: 0;
+}
+
+.formIntro {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: start;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+
+.infoBox {
+  display: grid;
+  gap: 0.5rem;
+  padding: 1rem;
+  border-radius: 14px;
+  border: 1px solid #d8e4f4;
+  background-color: #f6faff;
+}
+
+.infoTitle {
+  margin: 0;
+  font-weight: 700;
+  color: #23476f;
+}
+
+.infoCopy {
+  margin: 0;
+  line-height: 1.7;
+  color: #35506d;
+}
+
+.statusBox {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.45rem 0.8rem;
+  border-radius: 999px;
+  background-color: #e8eef8;
+  color: #1f3a5f;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.controlsRow {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: end;
+  flex-wrap: wrap;
+  margin-bottom: 1.25rem;
+}
+
+.filterField {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.filterLabel {
+  font-weight: 600;
+}
+
+.formField {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.select {
+  min-width: 220px;
+  padding: 0.75rem 0.9rem;
+  border-radius: 12px;
+  border: 1px solid #c9d2dc;
+  background-color: #ffffff;
+}
+
+.input {
+  padding: 0.75rem 0.9rem;
+  border-radius: 12px;
+  border: 1px solid #c9d2dc;
+  background-color: #ffffff;
+}
+
+.textarea {
+  min-height: 120px;
+  padding: 0.75rem 0.9rem;
+  border-radius: 12px;
+  border: 1px solid #c9d2dc;
+  background-color: #ffffff;
+  resize: vertical;
+}
+
+.metrics {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+  color: #4b617d;
+  font-weight: 600;
+}
+
+.jobGrid {
+  display: grid;
+  gap: 1rem;
+}
+
+.jobCard {
+  display: grid;
+  gap: 1rem;
+  padding: 1.2rem;
+  border: 1px solid #d7dbe0;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
+}
+
+.cardHeader {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: start;
+  flex-wrap: wrap;
+}
+
+.jobTypeLabel {
+  margin: 0 0 0.35rem;
+  color: #46607f;
+  font-weight: 700;
+}
+
+.jobTitle {
+  margin: 0;
+}
+
+.metaGrid {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.metaItem {
+  margin: 0;
+  line-height: 1.7;
+}
+
+.cardActions {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.linkButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.75rem 1rem;
+  border-radius: 12px;
+  border: 1px solid #bfd0e6;
+  background-color: #eef4fb;
+  color: #16324f;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.paginationRow {
+  display: flex;
+  gap: 0.75rem;
+  justify-content: flex-end;
+  margin-top: 1.25rem;
+}
+
+.paginationButton {
+  padding: 0.75rem 1rem;
+  border-radius: 12px;
+  border: 1px solid #bfd0e6;
+  background-color: #eef4fb;
+  cursor: pointer;
+}
+
+.paginationButton:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.emptyState {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem 0;
+}
+
+.createForm {
+  display: grid;
+  gap: 1rem;
+}
+
+.formGrid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+
+.formActions {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.emptyTitle {
+  margin: 0;
+}
+
+.emptyCopy {
+  margin: 0;
+  line-height: 1.7;
+}
+
+.stateText {
+  margin: 0;
+}
+
+.errorText {
+  margin: 0 0 1rem;
+  color: #a12626;
+}
+
+.successText {
+  margin: 0 0 1rem;
+  color: #146a2e;
+}
+
+.primaryButton {
+  padding: 0.75rem 1rem;
+  border-radius: 12px;
+  border: 1px solid #4d7cad;
+  background-color: #dcecff;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.primaryButton:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.statusOpen {
+  background-color: #e4f6ea;
+  color: #17633b;
+}
+
+.statusExpired {
+  background-color: #fff2db;
+  color: #8a5a00;
+}
+
+.statusFilled {
+  background-color: #e8eef8;
+  color: #1f3a5f;
+}
+
+.statusCanceled {
+  background-color: #fde8e8;
+  color: #8f2323;
+}
+
+.statusCompleted {
+  background-color: #ebe6ff;
+  color: #4e3b96;
+}

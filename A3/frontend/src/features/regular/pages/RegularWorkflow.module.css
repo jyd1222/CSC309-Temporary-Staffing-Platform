@@ -1,0 +1,252 @@
+/* Codex completed: styles extracted for the regular candidate workflow pages so JSX can stay focused on data flow and role-specific behavior. */
+
+.page {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.panel {
+  padding: 1.5rem;
+  border-radius: 18px;
+  border: 1px solid #d7dbe0;
+  background-color: #ffffff;
+}
+
+.headerRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.headerCopy {
+  display: grid;
+  gap: 0.5rem;
+  max-width: 760px;
+}
+
+.eyebrow {
+  margin: 0;
+  color: #46607f;
+  font-weight: 700;
+}
+
+.title,
+.sectionTitle,
+.cardTitle {
+  margin: 0;
+}
+
+.copy,
+.metaItem,
+.stateText {
+  margin: 0;
+  line-height: 1.7;
+}
+
+.errorText {
+  margin: 0;
+  color: #a12626;
+}
+
+.successText {
+  margin: 0;
+  color: #146a2e;
+}
+
+.metricsBox,
+.metrics {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  align-items: center;
+  color: #4b617d;
+  font-weight: 600;
+}
+
+.summaryGrid {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+}
+
+.infoCard,
+.listCard,
+.countdownBox {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1.2rem;
+  border: 1px solid #d7dbe0;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
+}
+
+.controlsRow {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  margin-bottom: 1rem;
+}
+
+.formField {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.fieldLabel {
+  font-weight: 600;
+}
+
+.select {
+  padding: 0.75rem 0.9rem;
+  border-radius: 12px;
+  border: 1px solid #c9d2dc;
+  background-color: #ffffff;
+}
+
+.listGrid {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.cardTopRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.metaGrid {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.actionRow {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.45rem 0.8rem;
+  border-radius: 999px;
+  background-color: #e8eef8;
+  color: #1f3a5f;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.linkButton,
+.secondaryLink,
+.primaryButton,
+.secondaryButton,
+.dangerButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.75rem 1rem;
+  border-radius: 12px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.linkButton,
+.secondaryLink,
+.secondaryButton {
+  border: 1px solid #bfd0e6;
+  background-color: #eef4fb;
+  color: #16324f;
+}
+
+.primaryButton {
+  border: 1px solid #4d7cad;
+  background-color: #dcecff;
+  color: #16324f;
+}
+
+.dangerButton {
+  border: 1px solid #e1b1b1;
+  background-color: #fde8e8;
+  color: #8f2323;
+}
+
+.primaryButton:disabled,
+.secondaryButton:disabled,
+.dangerButton:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.emptyState {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1.2rem;
+  border: 1px dashed #c3cfdb;
+  border-radius: 16px;
+  background-color: #f9fbfe;
+}
+
+.compactList {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.compactLink {
+  color: #1d4368;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.compactLink:hover,
+.linkButton:hover,
+.secondaryLink:hover {
+  text-decoration: underline;
+}
+
+.countdownBox {
+  min-width: 220px;
+}
+
+.countdownLabel {
+  margin: 0;
+  font-weight: 700;
+}
+
+.countdownValue {
+  margin: 0;
+  font-size: 2rem;
+  font-weight: 700;
+}
+
+.statusOpen {
+  background-color: #e4f6ea;
+  color: #17633b;
+}
+
+.statusExpired {
+  background-color: #fff2db;
+  color: #8a5a00;
+}
+
+.statusFilled {
+  background-color: #e8eef8;
+  color: #1f3a5f;
+}
+
+.statusCanceled {
+  background-color: #fde8e8;
+  color: #8f2323;
+}
+
+.statusCompleted {
+  background-color: #ebe6ff;
+  color: #4e3b96;
+}

@@ -1,0 +1,262 @@
+/* Codex completed: styles extracted for the shared job detail page so role-aware JSX can stay focused on state and structure. */
+
+.page {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.panel {
+  padding: 1.5rem;
+  border-radius: 18px;
+  border: 1px solid #d7dbe0;
+  background-color: #ffffff;
+}
+
+.headerRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.headerCopy {
+  display: grid;
+  gap: 0.5rem;
+  max-width: 760px;
+}
+
+.eyebrow {
+  margin: 0;
+  color: #46607f;
+  font-weight: 700;
+}
+
+.title {
+  margin: 0;
+}
+
+.copy {
+  margin: 0;
+  line-height: 1.7;
+}
+
+.cardCopy {
+  margin: 0.35rem 0 0;
+  color: #4b617d;
+  line-height: 1.6;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.45rem 0.8rem;
+  border-radius: 999px;
+  background-color: #e8eef8;
+  color: #1f3a5f;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.infoGrid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+}
+
+.infoCard {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1.2rem;
+  border: 1px solid #d7dbe0;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
+}
+
+.sectionTitle {
+  margin: 0;
+}
+
+.metaItem {
+  margin: 0;
+  line-height: 1.7;
+}
+
+.actionRow {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-top: 1rem;
+}
+
+.metrics {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+  color: #4b617d;
+  font-weight: 600;
+}
+
+.linkButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.75rem 1rem;
+  border-radius: 12px;
+  border: 1px solid #bfd0e6;
+  background-color: #eef4fb;
+  color: #16324f;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.listGrid {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.listCard {
+  display: grid;
+  gap: 1rem;
+  padding: 1.2rem;
+  border: 1px solid #d7dbe0;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
+}
+
+.selectedCard {
+  border-color: #4d7cad;
+  box-shadow: 0 0 0 3px rgba(77, 124, 173, 0.12);
+}
+
+.inlineDetailPanel {
+  display: grid;
+  gap: 1rem;
+  padding-top: 0.25rem;
+  border-top: 1px solid #d7dbe0;
+}
+
+.cardTopRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.cardTitle {
+  margin: 0;
+}
+
+.primaryButton {
+  padding: 0.75rem 1rem;
+  border-radius: 12px;
+  border: 1px solid #4d7cad;
+  background-color: #dcecff;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.secondaryButton {
+  padding: 0.75rem 1rem;
+  border-radius: 12px;
+  border: 1px solid #bfd0e6;
+  background-color: #eef4fb;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.dangerButton {
+  padding: 0.75rem 1rem;
+  border-radius: 12px;
+  border: 1px solid #e1b1b1;
+  background-color: #fde8e8;
+  color: #8f2323;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.primaryButton:disabled,
+.secondaryButton:disabled,
+.dangerButton:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.editForm {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.formGrid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+
+.formField {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.fieldLabel {
+  font-weight: 600;
+}
+
+.input {
+  padding: 0.75rem 0.9rem;
+  border-radius: 12px;
+  border: 1px solid #c9d2dc;
+  background-color: #ffffff;
+}
+
+.textarea {
+  min-height: 120px;
+  padding: 0.75rem 0.9rem;
+  border-radius: 12px;
+  border: 1px solid #c9d2dc;
+  background-color: #ffffff;
+  resize: vertical;
+}
+
+.stateText {
+  margin: 0;
+}
+
+.errorText {
+  margin: 0 0 0.75rem;
+  color: #a12626;
+}
+
+.successText {
+  margin: 0 0 0.75rem;
+  color: #146a2e;
+}
+
+.statusOpen {
+  background-color: #e4f6ea;
+  color: #17633b;
+}
+
+.statusExpired {
+  background-color: #fff2db;
+  color: #8a5a00;
+}
+
+.statusFilled {
+  background-color: #e8eef8;
+  color: #1f3a5f;
+}
+
+.statusCanceled {
+  background-color: #fde8e8;
+  color: #8f2323;
+}
+
+.statusCompleted {
+  background-color: #ebe6ff;
+  color: #4e3b96;
+}

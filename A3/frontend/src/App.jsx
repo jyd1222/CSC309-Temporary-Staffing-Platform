@@ -1,4 +1,4 @@
-//Codex generated code
+/* Codex completed: route shell extended with a public business detail route. */
 
 import { Navigate, Route, Routes } from "react-router-dom";
 import ProtectedRoute from "./components/ProtectedRoute";
@@ -10,6 +10,8 @@ import {
   RegisterPage,
 } from "./features/auth/pages";
 import HomePage from "./features/public/pages/HomePage";
+import BusinessesPage from "./features/public/pages/BusinessesPage";
+import BusinessDetailPage from "./features/public/pages/BusinessDetailPage";
 import RoleDashboardPage from "./features/shared/pages/RoleDashboardPage";
 import RoleNegotiationsPage from "./features/shared/pages/RoleNegotiationsPage";
 import JobDetailPage from "./features/shared/pages/JobDetailPage";
@@ -40,6 +42,8 @@ export default function App() {
          * to audit what the app exposes before login.
          */}
         <Route index element={<HomePage />} />
+        <Route path="businesses" element={<BusinessesPage />} />
+        <Route path="businesses/:businessId" element={<BusinessDetailPage />} />
         <Route path="activate" element={<ActivatePage />} />
         <Route path="login" element={<LoginPage />} />
         <Route path="register" element={<RegisterPage />} />

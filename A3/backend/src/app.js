@@ -1,8 +1,9 @@
+/* Codex completed: this app entry now exposes uploaded files as static assets so frontend avatar URLs can resolve correctly. */
 'use strict';
 
 const express = require("express");
 const { rmSync } = require("fs");
-const { parse } = require("path");
+const path = require("path");
 const { RemoteSocket } = require("socket.io");
 const cors = require("cors");
 require("dotenv").config();
@@ -18,6 +19,18 @@ function create_app() {
           credentials: true
         }));
     app.use(express.json());
+
+    /*
+     * Uploaded avatars and other binary assets are written to the backend's
+     * local uploads directory by multer-based routes. Exposing that directory
+     * through express.static means a stored backend path such as
+     * "/uploads/businesses/123/avatar.jpg" becomes a real HTTP resource that
+     * the frontend <img> tag can request after a successful upload.
+     *
+     * We resolve the directory relative to this file so the static mount keeps
+     * working no matter which working directory the server process starts from.
+     */
+    app.use("/uploads", express.static(path.resolve(__dirname, "../uploads")));
 
     const userRouter = require("./user");
     const {router: authRouter, auth, adminCheck, userCheck} = require("./auth");

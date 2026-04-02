@@ -1,3 +1,5 @@
+/* Codex completed: public landing page updated with a direct entry into the business directory. */
+
 import { Link } from "react-router-dom";
 import { useAuth } from "../../../contexts/AuthContext";
 import { dashboardPathForRole } from "../../../utils/navigation";
@@ -28,6 +30,13 @@ const actionStyle = {
   border: "1px solid #bfd0e6",
   textDecoration: "none",
   color: "#123457",
+  backgroundColor: "#ffffff",
+};
+
+const secondaryPanelStyle = {
+  padding: "1.5rem",
+  borderRadius: "18px",
+  border: "1px solid #d7dbe0",
   backgroundColor: "#ffffff",
 };
 
@@ -75,16 +84,25 @@ export default function HomePage() {
               </Link>
             </>
           )}
+
+          {/*
+           * The business directory is a public discovery surface required by A3.
+           * Giving it a prominent call-to-action on the landing page makes the
+           * public experience feel intentional instead of hidden behind the navbar.
+           */}
+          <Link style={actionStyle} to="/businesses">
+            Browse businesses
+          </Link>
         </div>
       </div>
 
-      <section>
-        <h2>Current build status</h2>
-        <p style={{ lineHeight: 1.7 }}>
+      <section style={secondaryPanelStyle}>
+        <h2 style={{ marginTop: 0 }}>Current build status</h2>
+        <p style={{ lineHeight: 1.7, marginBottom: 0 }}>
           The authentication flow is working, and the rest of the app now has a
-          clearer feature-based structure. That means every future A3 page can
-          be implemented in a predictable place instead of being added as
-          one-off route placeholders inside a single file.
+          clearer feature-based structure. The new public business directory is
+          the first public data page built on top of that structure and gives us
+          a reusable pattern for future list pages with loading, search, and pagination.
         </p>
       </section>
     </section>
