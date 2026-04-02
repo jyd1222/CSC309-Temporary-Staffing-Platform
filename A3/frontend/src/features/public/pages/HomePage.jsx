@@ -76,6 +76,9 @@ export default function HomePage() {
               <Link style={actionStyle} to="/login">
                 Login
               </Link>
+              <Link style={actionStyle} to="/reset">
+                Reset password
+              </Link>
               <Link style={actionStyle} to="/register">
                 Register as a user
               </Link>
@@ -100,9 +103,9 @@ export default function HomePage() {
         <h2 style={{ marginTop: 0 }}>Current build status</h2>
         <p style={{ lineHeight: 1.7, marginBottom: 0 }}>
           The authentication flow is working, and the rest of the app now has a
-          clearer feature-based structure. The new public business directory is
-          the first public data page built on top of that structure and gives us
-          a reusable pattern for future list pages with loading, search, and pagination.
+          clearer feature-based structure. The public entry experience now also
+          covers business discovery and password reset, which makes the site
+          feel closer to a complete platform instead of just a login shell.
         </p>
       </section>
     </section>

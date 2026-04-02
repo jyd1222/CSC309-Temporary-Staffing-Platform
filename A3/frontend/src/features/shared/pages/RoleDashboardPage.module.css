@@ -1,0 +1,201 @@
+/* Codex completed: shared dashboard styles now live in a dedicated CSS module so the role-aware summary page stays readable during code review. */
+
+.page {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.panel {
+  background: #ffffff;
+  border: 1px solid #d6dfeb;
+  border-radius: 1.5rem;
+  box-shadow: 0 18px 40px rgba(19, 52, 93, 0.08);
+  padding: 2rem;
+}
+
+.headerRow {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.headerCopy {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.eyebrow {
+  color: #456991;
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  margin: 0;
+  text-transform: uppercase;
+}
+
+.title {
+  color: #10233f;
+  font-size: clamp(2rem, 4vw, 3rem);
+  line-height: 1.05;
+  margin: 0;
+}
+
+.copy {
+  color: #29486f;
+  font-size: 1.05rem;
+  line-height: 1.75;
+  margin: 0;
+  max-width: 75ch;
+}
+
+.sectionTitle {
+  color: #10233f;
+  font-size: 1.65rem;
+  margin: 0;
+}
+
+.highlightBox {
+  background: linear-gradient(135deg, #eef5ff 0%, #f6fbff 100%);
+  border: 1px solid #c9d9ef;
+  border-radius: 1.25rem;
+  padding: 1.25rem;
+}
+
+.highlightLabel {
+  color: #345b89;
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  margin: 0 0 0.5rem;
+  text-transform: uppercase;
+}
+
+.highlightText {
+  color: #15365f;
+  font-size: 1rem;
+  line-height: 1.65;
+  margin: 0;
+}
+
+.errorText {
+  color: #b32a2a;
+  font-size: 1rem;
+  line-height: 1.6;
+  margin: 1rem 0 0;
+}
+
+.stateText {
+  color: #46698f;
+  font-size: 1rem;
+  margin: 0;
+}
+
+.emptyState {
+  background: #f7fbff;
+  border: 1px dashed #c9d9ef;
+  border-radius: 1.25rem;
+  padding: 1.5rem;
+}
+
+.cardTitle {
+  color: #10233f;
+  font-size: 1.2rem;
+  margin: 0 0 0.75rem;
+}
+
+.metricGrid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+
+.metricCard {
+  background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
+  border: 1px solid #d7e2f0;
+  border-radius: 1.25rem;
+  display: grid;
+  gap: 0.65rem;
+  min-height: 100%;
+  padding: 1.25rem;
+}
+
+.metricLabel {
+  color: #456991;
+  font-size: 0.92rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  margin: 0;
+  text-transform: uppercase;
+}
+
+.metricValue {
+  color: #10233f;
+  font-size: clamp(1.8rem, 3vw, 2.5rem);
+  font-weight: 800;
+  line-height: 1;
+  margin: 0;
+}
+
+.metricHelper {
+  color: #46698f;
+  font-size: 0.98rem;
+  line-height: 1.55;
+  margin: 0;
+}
+
+.actionGrid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+
+.actionCard {
+  background: linear-gradient(135deg, #f4f9ff 0%, #ffffff 100%);
+  border: 1px solid #cfe0f2;
+  border-radius: 1.25rem;
+  color: inherit;
+  display: grid;
+  gap: 0.75rem;
+  min-height: 100%;
+  padding: 1.25rem;
+  text-decoration: none;
+  transition:
+    transform 0.18s ease,
+    border-color 0.18s ease,
+    box-shadow 0.18s ease;
+}
+
+.actionCard:hover,
+.actionCard:focus-visible {
+  border-color: #7ea6d4;
+  box-shadow: 0 14px 30px rgba(39, 86, 146, 0.12);
+  outline: none;
+  transform: translateY(-2px);
+}
+
+.actionTitle {
+  color: #12315a;
+  font-size: 1.15rem;
+}
+
+.actionCopy {
+  color: #456991;
+  line-height: 1.6;
+  margin: 0;
+}
+
+@media (min-width: 900px) {
+  .headerRow {
+    align-items: start;
+    grid-template-columns: minmax(0, 2.2fr) minmax(260px, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .panel {
+    padding: 1.25rem;
+  }
+
+  .title {
+    font-size: 2rem;
+  }
+}

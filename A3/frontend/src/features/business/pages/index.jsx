@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import PagePlaceholder from "../../../components/ui/PagePlaceholder";
 import api from "../../../api/client";
 import jobsStyles from "./BusinessJobsPage.module.css";
 

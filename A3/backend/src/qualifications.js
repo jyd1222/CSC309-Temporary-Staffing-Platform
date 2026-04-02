@@ -1,3 +1,4 @@
+/* Codex completed: qualification routes now support regular-user listing in addition to the original admin review workflow. */
 const { Router } = require("express");
 const { PrismaClient } = require("@prisma/client");
 const prisma = new PrismaClient();
@@ -10,50 +11,109 @@ const path = require("path");
 const { jobStatus } = require("./jobutils");
 
 router.route("/")
-    .get(auth, adminCheck, async (req, res) => {
+    .get(auth, async (req, res) => {
         const {keyword, page, limit} = req.query;
         const nPage = parseInt(page) || 1;
         const nLim = parseInt(limit) || 10;
         const skip = (nPage-1)*nLim;
-        // revised, submitted;
-        const where = {
-            status: { in: ["revised", "submitted"]}
+        if (req.user.role === "administrator") {
+            /*
+             * Administrators use this collection endpoint as a review queue, so
+             * the list is intentionally restricted to qualifications that are
+             * waiting on admin action.
+             */
+            const where = {
+                status: { in: ["revised", "submitted"]}
+            }
+            if (keyword) {
+                where.user = {
+                    OR: [
+                    {firstName:{contains:keyword}},
+                    {lastName:{contains:keyword}},
+                    {linkedAccount: {email:{contains:keyword}}},
+                    {linkedAccount: {phoneNumber:{contains:keyword}}},
+                    ]
+                };
+            }
+            const [count, qList] = await Promise.all([
+                prisma.qualification.count({where}),
+                prisma.qualification.findMany({
+                    where, 
+                    take: nLim,
+                    skip,
+                    include: {
+                        user: true,
+                        positionType: true
+                    }
+                })
+            ]);
+            return res.status(200).json({
+                count,
+                results: qList.map(q=> ({
+                    id: q.id,
+                    status: q.status,
+                    user: {
+                        id: q.userId,
+                        first_name: q.user.firstName,
+                        last_name: q.user.lastName
+                    },
+                    position_type: {
+                        id: q.positionType.id,
+                        name: q.positionType.name
+                    },
+                    updatedAt: q.updatedAt
+                }))
+            });
         }
+
+        if (req.user.role !== "regular") {
+            return res.status(403).json({message: "Forbidden"});
+        }
+
+        /*
+         * Regular users need a list endpoint for their own qualification
+         * workspace. The frontend uses it to join visible position types with
+         * the candidate's current request state, which is required for A3's
+         * qualification management workflow.
+         */
+        const where = {
+            userId: req.user.id
+        };
         if (keyword) {
-            where.user = {
+            where.positionType = {
                 OR: [
-                {firstName:{contains:keyword}},
-                {lastName:{contains:keyword}},
-                {linkedAccount: {email:{contains:keyword}}},
-                {linkedAccount: {phoneNumber:{contains:keyword}}},
+                    {name: {contains: keyword}},
+                    {description: {contains: keyword}}
                 ]
             };
         }
+
         const [count, qList] = await Promise.all([
             prisma.qualification.count({where}),
             prisma.qualification.findMany({
-                where, 
+                where,
                 take: nLim,
                 skip,
                 include: {
-                    user: true,
                     positionType: true
+                },
+                orderBy: {
+                    updatedAt: "desc"
                 }
             })
         ]);
-        res.status(200).json({
+
+        return res.status(200).json({
             count,
-            results: qList.map(q=> ({
+            results: qList.map(q => ({
                 id: q.id,
                 status: q.status,
-                user: {
-                    id: q.userId,
-                    first_name: q.user.firstName,
-                    last_name: q.user.lastName
-                },
+                note: q.note,
+                document: q.document,
                 position_type: {
                     id: q.positionType.id,
-                    name: q.positionType.name
+                    name: q.positionType.name,
+                    description: q.positionType.description
                 },
                 updatedAt: q.updatedAt
             }))

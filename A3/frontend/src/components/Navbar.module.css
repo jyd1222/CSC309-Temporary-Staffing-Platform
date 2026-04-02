@@ -1,0 +1,60 @@
+/* Codex completed: shared navbar styles now live in a CSS module so navigation presentation is separated from role-selection logic. */
+
+.nav {
+  align-items: center;
+  background: #ffffff;
+  border-bottom: 1px solid #d7dbe0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding: 1rem;
+}
+
+.link {
+  background: transparent;
+  border-radius: 10px;
+  color: #30455a;
+  font-weight: 500;
+  padding: 0.5rem 0.75rem;
+  text-decoration: none;
+  transition:
+    background-color 0.18s ease,
+    color 0.18s ease;
+}
+
+.link:hover,
+.link:focus-visible {
+  background: #f1f6fc;
+  color: #12315a;
+  outline: none;
+}
+
+.linkActive {
+  background: #e7eef7;
+  color: #11375d;
+  font-weight: 600;
+}
+
+.logoutButton {
+  background: #edf4fc;
+  border: 1px solid #bdd0e6;
+  border-radius: 10px;
+  color: #15365f;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+  margin-left: auto;
+  padding: 0.5rem 0.85rem;
+}
+
+.logoutButton:hover,
+.logoutButton:focus-visible {
+  background: #dfeaf8;
+  outline: none;
+}
+
+@media (max-width: 640px) {
+  .logoutButton {
+    margin-left: 0;
+  }
+}

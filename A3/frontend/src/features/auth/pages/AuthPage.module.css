@@ -1,0 +1,130 @@
+/* Codex completed: authentication pages now share a dedicated CSS module so auth workflows stay visually consistent and easier to review. */
+
+.page {
+  display: grid;
+  gap: 1.5rem;
+  margin: 2rem auto;
+  max-width: 720px;
+}
+
+.panel {
+  background: #ffffff;
+  border: 1px solid #d7e2f0;
+  border-radius: 1.5rem;
+  box-shadow: 0 16px 40px rgba(21, 54, 95, 0.08);
+  display: grid;
+  gap: 1.25rem;
+  padding: 2rem;
+}
+
+.eyebrow {
+  color: #456991;
+  font-size: 0.92rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  margin: 0;
+  text-transform: uppercase;
+}
+
+.title {
+  color: #10233f;
+  font-size: clamp(2rem, 4vw, 2.8rem);
+  line-height: 1.08;
+  margin: 0;
+}
+
+.copy {
+  color: #29486f;
+  line-height: 1.7;
+  margin: 0;
+}
+
+.form {
+  display: grid;
+  gap: 1rem;
+}
+
+.field {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.label {
+  color: #173761;
+  font-weight: 700;
+}
+
+.input {
+  background: #fbfdff;
+  border: 1px solid #bfd0e6;
+  border-radius: 0.9rem;
+  color: #10233f;
+  font: inherit;
+  min-width: 0;
+  padding: 0.9rem 1rem;
+}
+
+.input:focus {
+  border-color: #6f99cb;
+  box-shadow: 0 0 0 3px rgba(111, 153, 203, 0.16);
+  outline: none;
+}
+
+.button {
+  background: #d9e8fb;
+  border: 1px solid #7ea6d4;
+  border-radius: 0.95rem;
+  color: #12315a;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+  padding: 0.95rem 1.1rem;
+}
+
+.button:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.successText {
+  color: #11623b;
+  line-height: 1.65;
+  margin: 0;
+}
+
+.errorText {
+  color: #b32a2a;
+  line-height: 1.65;
+  margin: 0;
+}
+
+.linkRow {
+  color: #456991;
+  line-height: 1.7;
+  margin: 0;
+}
+
+.tokenBox {
+  background: #f5f9ff;
+  border: 1px dashed #b9cfe9;
+  border-radius: 1rem;
+  display: grid;
+  gap: 0.5rem;
+  padding: 1rem;
+}
+
+.tokenValue {
+  color: #10233f;
+  font-family: Consolas, "Courier New", monospace;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+  .page {
+    margin: 1rem auto;
+  }
+
+  .panel {
+    padding: 1.25rem;
+  }
+}

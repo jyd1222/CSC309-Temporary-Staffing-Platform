@@ -90,6 +90,11 @@
   margin-bottom: 1rem;
 }
 
+.editForm {
+  display: grid;
+  gap: 1rem;
+}
+
 .formField {
   display: grid;
   gap: 0.45rem;
@@ -99,11 +104,21 @@
   font-weight: 600;
 }
 
+.input,
 .select {
   padding: 0.75rem 0.9rem;
   border-radius: 12px;
   border: 1px solid #c9d2dc;
   background-color: #ffffff;
+}
+
+.textarea {
+  min-height: 120px;
+  padding: 0.75rem 0.9rem;
+  border-radius: 12px;
+  border: 1px solid #c9d2dc;
+  background-color: #ffffff;
+  resize: vertical;
 }
 
 .listGrid {
@@ -199,6 +214,38 @@
   gap: 0.65rem;
 }
 
+.profileMedia {
+  width: 100%;
+  max-width: 220px;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  border-radius: 18px;
+  border: 1px solid #d7dbe0;
+  background-color: #f3f6f9;
+}
+
+.profileMediaPlaceholder {
+  width: 100%;
+  max-width: 220px;
+  aspect-ratio: 1 / 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  text-align: center;
+  line-height: 1.6;
+  border-radius: 18px;
+  border: 1px dashed #c3cfdb;
+  background-color: #f8fbff;
+  color: #4b617d;
+}
+
+.helperText {
+  margin: 0;
+  color: #4b617d;
+  line-height: 1.6;
+}
+
 .compactLink {
   color: #1d4368;
   text-decoration: none;
@@ -229,6 +276,31 @@
 .statusOpen {
   background-color: #e4f6ea;
   color: #17633b;
+}
+
+.statusCreated {
+  background-color: #eef4fb;
+  color: #1f3a5f;
+}
+
+.statusSubmitted {
+  background-color: #fff2db;
+  color: #8a5a00;
+}
+
+.statusApproved {
+  background-color: #e4f6ea;
+  color: #17633b;
+}
+
+.statusRejected {
+  background-color: #fde8e8;
+  color: #8f2323;
+}
+
+.statusRevised {
+  background-color: #ebe6ff;
+  color: #4e3b96;
 }
 
 .statusExpired {

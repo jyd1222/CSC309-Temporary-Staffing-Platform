@@ -1,9 +1,29 @@
+/* Codex completed: system routes now expose a readable admin settings snapshot in addition to the existing update endpoints. */
 const { Router } = require("express");
 const { PrismaClient } = require("@prisma/client");
 
 const router = Router();
 const {auth, adminCheck} = require("./auth");
 const {sysGlobals} = require("./sysglobals");
+
+router.route("/")
+    .get(auth, adminCheck, async (req, res) => {
+        /*
+         * The admin system page needs a single read endpoint so the frontend
+         * can display the current timing values before a change is made. A
+         * snapshot endpoint keeps the UI honest and avoids hard-coding stale
+         * defaults after the settings have already been updated in memory.
+         */
+        res.status(200).json({
+            reset_cooldown: sysGlobals.resetCooldown,
+            negotiation_window: sysGlobals.negotiationWindow,
+            job_start_window: sysGlobals.jobStartWindow,
+            availability_timeout: sysGlobals.availabilityTimeout
+        });
+    })
+    .all((req, res) => {
+        res.status(405).json({message: "Method Not Allowed"});
+    });
 
 router.route("/reset-cooldown")
     .patch(auth, adminCheck, async (req, res) => {

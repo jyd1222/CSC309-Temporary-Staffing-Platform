@@ -5,9 +5,11 @@ import ProtectedRoute from "./components/ProtectedRoute";
 import AppLayout from "./layouts/AppLayout";
 import {
   ActivatePage,
+  ForgotPasswordPage,
   LoginPage,
   RegisterBusinessPage,
   RegisterPage,
+  ResetPasswordPage,
 } from "./features/auth/pages";
 import HomePage from "./features/public/pages/HomePage";
 import BusinessesPage from "./features/public/pages/BusinessesPage";
@@ -46,6 +48,9 @@ export default function App() {
         <Route path="businesses/:businessId" element={<BusinessDetailPage />} />
         <Route path="activate" element={<ActivatePage />} />
         <Route path="login" element={<LoginPage />} />
+        <Route path="reset" element={<ForgotPasswordPage />} />
+        <Route path="reset-complete" element={<ResetPasswordPage />} />
+        <Route path="reset/:resetToken" element={<ResetPasswordPage />} />
         <Route path="register" element={<RegisterPage />} />
         <Route path="register/business" element={<RegisterBusinessPage />} />
 

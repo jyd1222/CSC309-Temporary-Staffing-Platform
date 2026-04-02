@@ -1,3 +1,4 @@
+/* Codex completed: user routes now expose regular-user self-service profile, relationship, and work-history endpoints. */
 const bcrypt = require("bcrypt");
 const { Router } = require("express");
 const { PrismaClient } = require("@prisma/client");
@@ -10,6 +11,7 @@ const multer = require("multer");
 const fs = require("fs");
 const path = require("path");
 const { sysGlobals } = require("./sysglobals");
+const { jobStatus } = require("./jobutils");
 
 router.route("/")
     .post(async (req, res) => {
@@ -317,6 +319,79 @@ router.route("/me")
         if (avatar !== undefined) ans.avatar = avatar;
         if (biography !== undefined) ans.biography = biography;
         res.status(200).json(ans);
+    })
+    .all((req,res) => {
+        res.status(405).json({message: "Method Not Allowed"});
+    });
+
+router.route("/me/jobs")
+    .get(auth, async (req, res) => {
+        if (req.user.role !== "regular") {
+            return res.status(403).json({message: "Not a regular user"});
+        }
+
+        const {scope, page, limit} = req.query;
+        const nPage = parseInt(page) || 1;
+        const nLim = parseInt(limit) || 10;
+        const skip = (nPage - 1) * nLim;
+        const currentScope = scope || "all";
+
+        if (!["all", "current", "past"].includes(currentScope)) {
+            return res.status(400).json({message: "Invalid scope"});
+        }
+
+        /*
+         * The regular jobs board already covers open opportunities. This
+         * companion endpoint focuses only on work that has been assigned to the
+         * current regular user, so the frontend can separately show:
+         * - current confirmed commitments (`filled`),
+         * - historical work (`completed` and `canceled`).
+         */
+        const rows = await prisma.job.findMany({
+            where: {workerId: req.user.id},
+            include: {
+                linkedBusiness: true,
+                positionType: true,
+                worker: true
+            },
+            orderBy: {
+                startTime: "asc"
+            }
+        });
+
+        const mapped = rows.map(job => ({
+            id: job.id,
+            status: jobStatus(job),
+            position_type: {
+                id: job.positionType.id,
+                name: job.positionType.name
+            },
+            business: {
+                id: job.linkedBusiness.accountId,
+                business_name: job.linkedBusiness.name
+            },
+            salary_min: job.minSalary,
+            salary_max: job.maxSalary,
+            start_time: job.startTime,
+            end_time: job.endTime,
+            note: job.note,
+            updatedAt: job.updatedAt
+        }));
+
+        const filtered = mapped.filter(job => {
+            if (currentScope === "current") {
+                return job.status === "filled";
+            }
+            if (currentScope === "past") {
+                return job.status === "completed" || job.status === "canceled";
+            }
+            return true;
+        });
+
+        return res.status(200).json({
+            count: filtered.length,
+            results: filtered.slice(skip, skip + nLim)
+        });
     })
     .all((req,res) => {
         res.status(405).json({message: "Method Not Allowed"});
