@@ -327,7 +327,7 @@ router.route("/me")
         res.status(405).json({message: "Method Not Allowed"});
     });
 
-// AI Citation: This endpoint was written by Claude Opus 4.6
+// AI CITATION: This endpoint was written by Claude Opus 4.6
 router.route("/me/jobs")
     .get(auth, async (req, res) => {
         if (req.user.role !== "regular") {
