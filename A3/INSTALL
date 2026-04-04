@@ -1,6 +1,8 @@
-# This text file should explain how to deploy your website.
-
-# You should write detailed description on:
-
-# 1. All the packages you need to install
-# 2. How to configure various servers (e.g., Nginx, Apache, etc)
+# NEW ENVIRONMENT LOCAL DEPLOYMENT INSTRUCTIONS
+# 1. Navigate to backend, run: npm install.
+# 2. Navigate to frontend, run: npm install.
+# 3. Navigate back to backend and run: npx prisma generate.
+# 4. Within the same directory, run: npx prisma migrate dev
+# 5. Next, run npm run seed
+# 6. To start backend server, run: node src/server.js 3000 from the backend dir.
+# 7. To start frontend server, run: npm run dev from the frontend dir.
