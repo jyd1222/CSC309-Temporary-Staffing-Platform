@@ -1,5 +1,5 @@
 /* AI CITATION Codex completed: public business directory page now links each business to its public detail page. */
-
+// AI CITATION; ALL THE CODE IN THIS FILE WAS WRITTEN BY OpenAI Codex
 import { Link } from "react-router-dom";
 import { useEffect, useMemo, useState } from "react";
 import api from "../../../api/client";
