@@ -120,7 +120,7 @@ router.route("/resets/:resetToken")
         }
         // email does not match reset token
         const e = await prisma.account.findUnique({where: {email}});
-        if (e.resetToken !== givenToken) {
+        if (!e || e.resetToken !== givenToken) {
             return res.status(401).json({message: "Reset token does not match"});
         }
         if (new Date(e.expiresAt) < new Date()) {
