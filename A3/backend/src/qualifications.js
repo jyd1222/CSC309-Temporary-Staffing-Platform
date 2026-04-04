@@ -1,4 +1,3 @@
-/* Codex completed: qualification routes now support regular-user listing in addition to the original admin review workflow. */
 const { Router } = require("express");
 const { PrismaClient } = require("@prisma/client");
 const prisma = new PrismaClient();
@@ -10,6 +9,8 @@ const fs = require("fs");
 const path = require("path");
 const { jobStatus } = require("./jobutils");
 
+/* AI CITATION Codex completed: qualification routes now support regular-user listing in addition to the original admin review workflow. */
+// the below method was modified and rewritten with OpenAI Codex
 router.route("/")
     .get(auth, async (req, res) => {
         const {keyword, page, limit} = req.query;

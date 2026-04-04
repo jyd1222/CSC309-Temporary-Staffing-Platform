@@ -1,4 +1,3 @@
-/* Codex completed: user routes now expose regular-user self-service profile, relationship, and work-history endpoints. */
 const bcrypt = require("bcrypt");
 const { Router } = require("express");
 const { PrismaClient } = require("@prisma/client");
@@ -147,9 +146,13 @@ router.route("/me/available")
                 return res.status(400).json({message: "Bad request"});
             }
         }
+        const updateData = {available};
+        if (available) {
+            updateData.lastSeen = new Date();
+        }
         await prisma.user.update({
             where: {accountId: req.user.id},
-            data: {available}
+            data: updateData
         });
         res.status(200).json({available});
     })
@@ -324,6 +327,7 @@ router.route("/me")
         res.status(405).json({message: "Method Not Allowed"});
     });
 
+// AI Citation: This endpoint was written by Claude Opus 4.6
 router.route("/me/jobs")
     .get(auth, async (req, res) => {
         if (req.user.role !== "regular") {

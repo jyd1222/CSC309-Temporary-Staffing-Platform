@@ -1,4 +1,4 @@
-/* Codex completed: system routes now expose a readable admin settings snapshot in addition to the existing update endpoints. */
+
 const { Router } = require("express");
 const { PrismaClient } = require("@prisma/client");
 
@@ -6,6 +6,8 @@ const router = Router();
 const {auth, adminCheck} = require("./auth");
 const {sysGlobals} = require("./sysglobals");
 
+/* AI CITATION Codex completed: system routes now expose a readable admin settings snapshot in addition to the existing update endpoints. */
+// THIS ROUTE WAS WRITTEN BY OpenAI Codex.
 router.route("/")
     .get(auth, adminCheck, async (req, res) => {
         /*

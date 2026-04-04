@@ -237,6 +237,43 @@ router.route("/me/decision")
         res.status(405).json({message: "Method Not Allowed"});
     });
 
+// AI CITATION: This endpoint was written by Claude Opus 4.6
+router.route("/me/messages")
+    .get(auth, userCheck, async (req, res) => {
+        const ng = await prisma.negotiation.findFirst({
+            where: {
+                OR: [
+                    {interest: {userId: req.user.id}},
+                    {job: {businessId: req.user.id}}
+                ]
+            },
+            orderBy: {createdAt: "desc"},
+            include: {interest: true, job: true}
+        });
+        if (!ng) {
+            return res.status(404).json({message: "No negotiation found"});
+        }
+        if (ng.interest.userId !== req.user.id && ng.job.businessId !== req.user.id) {
+            return res.status(403).json({message: "Forbidden"});
+        }
+        const messages = await prisma.negotiationMessage.findMany({
+            where: {negotiationId: ng.id},
+            orderBy: {createdAt: "asc"}
+        });
+        return res.status(200).json({
+            negotiation_id: ng.id,
+            messages: messages.map(m => ({
+                negotiation_id: ng.id,
+                sender: {role: m.senderRole, id: m.senderId},
+                text: m.text,
+                createdAt: m.createdAt.toISOString()
+            }))
+        });
+    })
+    .all((req, res) => {
+        res.status(405).json({message: "Method Not Allowed"});
+    });
+
 router.route("/me")
     .get(auth, userCheck, async (req, res) => {
         // no payload

@@ -113,6 +113,7 @@ model Qualification {
   @@unique([userId, positionTypeId])
 }
 
+// AI CITATION: The messages field was added by Claude Opus 4.6
 model Negotiation {
   id Int @id @default(autoincrement())
   status String @default("active")
@@ -125,4 +126,16 @@ model Negotiation {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   expiresAt DateTime
+  messages NegotiationMessage[]
+}
+
+// AI CITATION: The NegotiationMessage model was added by Claude Opus 4.6
+model NegotiationMessage {
+  id Int @id @default(autoincrement())
+  negotiationId Int
+  negotiation Negotiation @relation(fields: [negotiationId], references: [id], onDelete: Cascade)
+  senderId Int
+  senderRole String
+  text String
+  createdAt DateTime @default(now())
 }

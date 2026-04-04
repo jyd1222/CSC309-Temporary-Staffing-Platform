@@ -1,4 +1,3 @@
-/* Codex completed: this app entry now exposes uploaded files as static assets so frontend avatar URLs can resolve correctly. */
 'use strict';
 
 const express = require("express");
@@ -20,6 +19,7 @@ function create_app() {
         }));
     app.use(express.json());
 
+    /* AI CITATION Codex completed: this app entry now exposes uploaded files as static assets so frontend avatar URLs can resolve correctly. */
     /*
      * Uploaded avatars and other binary assets are written to the backend's
      * local uploads directory by multer-based routes. Exposing that directory

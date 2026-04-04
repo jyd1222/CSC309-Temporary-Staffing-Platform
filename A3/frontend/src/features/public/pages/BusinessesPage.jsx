@@ -1,4 +1,4 @@
-/* Codex completed: public business directory page now links each business to its public detail page. */
+/* AI CITATION Codex completed: public business directory page now links each business to its public detail page. */
 
 import { Link } from "react-router-dom";
 import { useEffect, useMemo, useState } from "react";
