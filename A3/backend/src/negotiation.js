@@ -6,6 +6,11 @@ const router = Router();
 const {auth, userCheck} = require("./auth");
 const { sysGlobals } = require("./sysglobals");
 const {attach_sockets, _io} = require("./socket");
+const { jobStatus } = require("./jobutils");
+
+function isMissingNegotiationMessageTable(error) {
+    return error?.code === "P2021" && error?.meta?.modelName === "NegotiationMessage";
+}
 
 router.route("/")
     .post(auth, userCheck, async (req, res) => {
@@ -30,8 +35,10 @@ router.route("/")
         if (!ce.candidateInterested || !ce.businessInterested) {
             return res.status(403).json({message: "No mutual interest"});
         }
-        // is job just not being populated properly or what
-        if (ce.linkedJob.status !== "open") {
+        /* AI CITATION Codex generated: negotiation creation now uses the same derived job-status rules as the rest of the app. */
+        /* This keeps the start-negotiation API aligned with list/detail screens so jobs that are already effectively expired cannot still open a new negotiation. */
+        const currentJobStatus = jobStatus(ce.linkedJob, now);
+        if (currentJobStatus !== "open") {
             return res.status(409).json({message: "Job not available"});
         }
         const ng = await prisma.negotiation.findFirst({
@@ -240,35 +247,47 @@ router.route("/me/decision")
 // AI CITATION: This endpoint was written by Claude Opus 4.6
 router.route("/me/messages")
     .get(auth, userCheck, async (req, res) => {
-        const ng = await prisma.negotiation.findFirst({
-            where: {
-                OR: [
-                    {interest: {userId: req.user.id}},
-                    {job: {businessId: req.user.id}}
-                ]
-            },
-            orderBy: {createdAt: "desc"},
-            include: {interest: true, job: true}
-        });
-        if (!ng) {
-            return res.status(404).json({message: "No negotiation found"});
-        }
-        if (ng.interest.userId !== req.user.id && ng.job.businessId !== req.user.id) {
-            return res.status(403).json({message: "Forbidden"});
-        }
-        const messages = await prisma.negotiationMessage.findMany({
-            where: {negotiationId: ng.id},
-            orderBy: {createdAt: "asc"}
-        });
-        return res.status(200).json({
-            negotiation_id: ng.id,
-            messages: messages.map(m => ({
+        try {
+            const ng = await prisma.negotiation.findFirst({
+                where: {
+                    OR: [
+                        {interest: {userId: req.user.id}},
+                        {job: {businessId: req.user.id}}
+                    ]
+                },
+                orderBy: {createdAt: "desc"},
+                include: {interest: true, job: true}
+            });
+            if (!ng) {
+                return res.status(404).json({message: "No negotiation found"});
+            }
+            if (ng.interest.userId !== req.user.id && ng.job.businessId !== req.user.id) {
+                return res.status(403).json({message: "Forbidden"});
+            }
+            const messages = await prisma.negotiationMessage.findMany({
+                where: {negotiationId: ng.id},
+                orderBy: {createdAt: "asc"}
+            });
+            return res.status(200).json({
                 negotiation_id: ng.id,
-                sender: {role: m.senderRole, id: m.senderId},
-                text: m.text,
-                createdAt: m.createdAt.toISOString()
-            }))
-        });
+                messages: messages.map(m => ({
+                    negotiation_id: ng.id,
+                    sender: {role: m.senderRole, id: m.senderId},
+                    text: m.text,
+                    createdAt: m.createdAt.toISOString()
+                }))
+            });
+        } catch (error) {
+            /* AI CITATION Codex generated: negotiation history lookup now degrades safely when an older SQLite database is missing the chat table. */
+            /* This prevents a negotiation page visit from crashing the backend while still allowing the active negotiation to render without prior messages. */
+            if (isMissingNegotiationMessageTable(error)) {
+                return res.status(200).json({
+                    negotiation_id: null,
+                    messages: []
+                });
+            }
+            return res.status(500).json({message: "Failed to load negotiation messages"});
+        }
     })
     .all((req, res) => {
         res.status(405).json({message: "Method Not Allowed"});

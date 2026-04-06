@@ -6,3 +6,5 @@
 # 5. Next, run npm run seed
 # 6. To start backend server, run: node src/server.js 3000 from the backend dir.
 # 7. To start frontend server, run: npm run dev from the frontend dir.
+
+# Windows users might need to use npm.cmd

@@ -4,6 +4,10 @@ const jwt = require("jsonwebtoken");
 const { Server } = require('socket.io');
 const { prisma } = require('./jobutils');
 
+function isMissingNegotiationMessageTable(error) {
+  return error?.code === "P2021" && error?.meta?.modelName === "NegotiationMessage";
+}
+
 let io;
 function attach_sockets(server) {
   io = new Server(server, { cors: { origin: '*' } });
@@ -85,24 +89,40 @@ function attach_sockets(server) {
 
       const senderRole = (socket.userId === ng.job.businessId) ? "business" : "regular";
 
-      const saved = await prisma.negotiationMessage.create({
-        data: {
-          negotiationId: nId,
-          senderId: socket.userId,
-          senderRole: senderRole,
-          text
-        }
-      });
+      try {
+        const saved = await prisma.negotiationMessage.create({
+          data: {
+            negotiationId: nId,
+            senderId: socket.userId,
+            senderRole: senderRole,
+            text
+          }
+        });
 
-      io.to(`negotiation:${nId}`).emit("negotiation:message", {
-        negotiation_id: nId,
-        sender: {
-          role: senderRole,
-          id: socket.userId
-        },
-        text,
-        createdAt: saved.createdAt.toISOString()
-      });
+        io.to(`negotiation:${nId}`).emit("negotiation:message", {
+          negotiation_id: nId,
+          sender: {
+            role: senderRole,
+            id: socket.userId
+          },
+          text,
+          createdAt: saved.createdAt.toISOString()
+        });
+      } catch (error) {
+        /* AI CITATION Codex generated: negotiation chat now fails gracefully when the message table is missing from an older local SQLite file. */
+        /* This avoids taking down the socket server during manual testing and gives the user a clear chat-specific error instead of a crashed backend. */
+        if (isMissingNegotiationMessageTable(error)) {
+          socket.emit("negotiation:error", {
+            error: "Negotiation chat unavailable",
+            message: "Negotiation chat storage is not available in the current database."
+          });
+          return;
+        }
+        socket.emit("negotiation:error", {
+          error: "Failed to save negotiation message",
+          message: "An unexpected error occurred while sending the message."
+        });
+      }
     });
   });
   return io;

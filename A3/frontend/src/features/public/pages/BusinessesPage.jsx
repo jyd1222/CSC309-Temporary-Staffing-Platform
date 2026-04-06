@@ -1,3 +1,4 @@
+/* AI CITATION Codex generated: this file includes Codex-added sorting controls for the public business directory. */
 /* AI CITATION Codex completed: public business directory page now links each business to its public detail page. */
 // AI CITATION; ALL THE CODE IN THIS FILE WAS WRITTEN BY OpenAI Codex
 import { Link } from "react-router-dom";
@@ -33,6 +34,14 @@ const inputStyle = {
   border: "1px solid #c9d2dc",
 };
 
+const selectStyle = {
+  minWidth: "180px",
+  padding: "0.75rem 0.9rem",
+  borderRadius: "12px",
+  border: "1px solid #c9d2dc",
+  backgroundColor: "#ffffff",
+};
+
 const buttonStyle = {
   padding: "0.75rem 1rem",
   borderRadius: "12px",
@@ -44,7 +53,8 @@ const buttonStyle = {
 const cardGridStyle = {
   display: "grid",
   gap: "1rem",
-  gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
+  gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))",
+  alignItems: "start",
 };
 
 const cardStyle = {
@@ -55,6 +65,35 @@ const cardStyle = {
   backgroundColor: "#fafbfc",
   color: "inherit",
   textDecoration: "none",
+  minWidth: 0,
+  width: "100%",
+  minHeight: "320px",
+  boxSizing: "border-box",
+};
+
+const cardContentStyle = {
+  display: "grid",
+  gap: "0.85rem",
+  minWidth: 0,
+};
+
+const cardTitleStyle = {
+  marginTop: 0,
+  marginBottom: 0,
+  fontSize: "clamp(1.5rem, 2vw, 2rem)",
+  lineHeight: 1.2,
+};
+
+const metaTextStyle = {
+  margin: 0,
+  lineHeight: 1.45,
+  minWidth: 0,
+  fontSize: "1rem",
+};
+
+const metaValueStyle = {
+  overflowWrap: "anywhere",
+  wordBreak: "break-word",
 };
 
 const paginationStyle = {
@@ -72,6 +111,8 @@ export default function BusinessesPage() {
   const [error, setError] = useState("");
   const [searchInput, setSearchInput] = useState("");
   const [appliedKeyword, setAppliedKeyword] = useState("");
+  const [sortMode, setSortMode] = useState("business_name");
+  const [sortOrder, setSortOrder] = useState("asc");
   const [page, setPage] = useState(1);
 
   const totalPages = Math.max(1, Math.ceil(count / PAGE_SIZE));
@@ -81,7 +122,8 @@ export default function BusinessesPage() {
 
     /*
      * This effect owns the business-directory fetch cycle.
-     * It reruns whenever the committed search term or current page changes.
+     * It reruns whenever the committed search term, sort settings, or current
+     * page changes.
      *
      * We intentionally separate `searchInput` from `appliedKeyword` so typing
      * in the search box does not spam the backend on every keystroke. That
@@ -95,6 +137,8 @@ export default function BusinessesPage() {
       const params = new URLSearchParams({
         page: String(page),
         limit: String(PAGE_SIZE),
+        sort: sortMode,
+        order: sortOrder,
       });
 
       if (appliedKeyword.trim()) {
@@ -131,7 +175,7 @@ export default function BusinessesPage() {
        */
       ignore = true;
     };
-  }, [appliedKeyword, page]);
+  }, [appliedKeyword, page, sortMode, sortOrder]);
 
   const summaryText = useMemo(() => {
     if (!appliedKeyword) {
@@ -156,6 +200,16 @@ export default function BusinessesPage() {
   function handleClearSearch() {
     setSearchInput("");
     setAppliedKeyword("");
+    setPage(1);
+  }
+
+  function handleSortModeChange(event) {
+    setSortMode(event.target.value);
+    setPage(1);
+  }
+
+  function handleSortOrderChange(event) {
+    setSortOrder(event.target.value);
     setPage(1);
   }
 
@@ -186,6 +240,24 @@ export default function BusinessesPage() {
           <button onClick={handleClearSearch} style={buttonStyle} type="button">
             Clear
           </button>
+          <select
+            aria-label="Sort businesses"
+            onChange={handleSortModeChange}
+            style={selectStyle}
+            value={sortMode}
+          >
+            <option value="business_name">Sort by business name</option>
+            <option value="email">Sort by email</option>
+          </select>
+          <select
+            aria-label="Business sort order"
+            onChange={handleSortOrderChange}
+            style={selectStyle}
+            value={sortOrder}
+          >
+            <option value="asc">Ascending</option>
+            <option value="desc">Descending</option>
+          </select>
         </form>
       </header>
 
@@ -224,18 +296,25 @@ export default function BusinessesPage() {
                    * 2. it makes the card keyboard-accessible by default,
                    * 3. it clearly communicates that the card itself is the entry point.
                    */}
-                  <article>
-                    <h2 style={{ marginTop: 0, marginBottom: "0.5rem" }}>
+                  <article style={cardContentStyle}>
+                    <h2 style={cardTitleStyle}>
                       {business.business_name}
                     </h2>
-                    <p style={{ margin: "0 0 0.5rem", lineHeight: 1.6 }}>
-                      <strong>Email:</strong> {business.email}
+                    <p style={metaTextStyle}>
+                      <strong>Email:</strong>{" "}
+                      <span style={metaValueStyle}>{business.email}</span>
                     </p>
-                    <p style={{ margin: "0 0 0.5rem", lineHeight: 1.6 }}>
-                      <strong>Phone:</strong> {business.phone_number || "Not provided"}
+                    <p style={metaTextStyle}>
+                      <strong>Phone:</strong>{" "}
+                      <span style={metaValueStyle}>
+                        {business.phone_number || "Not provided"}
+                      </span>
                     </p>
-                    <p style={{ margin: 0, lineHeight: 1.6 }}>
-                      <strong>Address:</strong> {business.postal_address || "Not provided"}
+                    <p style={metaTextStyle}>
+                      <strong>Address:</strong>{" "}
+                      <span style={metaValueStyle}>
+                        {business.postal_address || "Not provided"}
+                      </span>
                     </p>
                   </article>
                 </Link>

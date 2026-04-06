@@ -1311,6 +1311,12 @@ export function AdminQualificationsPage() {
 
   async function handleSelectQualification(qualificationId) {
     setMessage("");
+    if (selectedQualificationId === qualificationId) {
+      setSelectedQualificationId(null);
+      setSelectedQualification(null);
+      setReviewNote("");
+      return;
+    }
     await loadQualificationDetail(qualificationId);
   }
 
@@ -1382,6 +1388,153 @@ export function AdminQualificationsPage() {
     }
   }
 
+  function renderSelectedQualificationDetail() {
+    if (detailLoading) {
+      return <p className={styles.stateText}>Loading qualification detail...</p>;
+    }
+
+    if (!selectedQualification) {
+      return (
+        <p className={styles.copy}>
+          Select a pending qualification from the queue to review it here.
+        </p>
+      );
+    }
+
+    return (
+      <div className={styles.inlineDetailPanel}>
+        <div className={styles.listGrid}>
+          <article className={styles.listCard}>
+            <div className={styles.cardTopRow}>
+              <div>
+                <p className={styles.eyebrow}>Candidate</p>
+                <h2 className={styles.cardTitle}>
+                  {selectedQualification.user.first_name}{" "}
+                  {selectedQualification.user.last_name}
+                </h2>
+              </div>
+
+              <span
+                className={`${styles.badge} ${
+                  selectedQualification.status === "submitted"
+                    ? styles.statusSubmitted
+                    : selectedQualification.status === "revised"
+                      ? styles.statusRevised
+                      : styles.statusRejected
+                }`}
+              >
+                {selectedQualification.status}
+              </span>
+            </div>
+
+            <div className={styles.metaGrid}>
+              <p className={styles.metaItem}>
+                <strong>Position type:</strong>{" "}
+                {selectedQualification.position_type.name}
+              </p>
+              <p className={styles.metaItem}>
+                <strong>Description:</strong>{" "}
+                {selectedQualification.position_type.description}
+              </p>
+              <p className={styles.metaItem}>
+                <strong>Email:</strong> {selectedQualification.user.email}
+              </p>
+              <p className={styles.metaItem}>
+                <strong>Phone:</strong>{" "}
+                {selectedQualification.user.phone_number || "Not provided"}
+              </p>
+              <p className={styles.metaItem}>
+                <strong>Postal address:</strong>{" "}
+                {selectedQualification.user.postal_address || "Not provided"}
+              </p>
+              <p className={styles.metaItem}>
+                <strong>Biography:</strong>{" "}
+                {selectedQualification.user.biography || "No biography provided."}
+              </p>
+            </div>
+          </article>
+
+          <article className={styles.listCard}>
+            <h2 className={styles.cardTitle}>Attached files</h2>
+            <div className={styles.actionRow}>
+              {selectedQualification.user.resume ? (
+                <a
+                  className={styles.secondaryButton}
+                  href={`${
+                    import.meta.env.VITE_BACKEND_URL || "http://localhost:3000"
+                  }${selectedQualification.user.resume}`}
+                  rel="noreferrer"
+                  target="_blank"
+                >
+                  Open resume
+                </a>
+              ) : (
+                <span className={styles.metaItem}>No resume uploaded.</span>
+              )}
+
+              {selectedQualification.document ? (
+                <a
+                  className={styles.secondaryButton}
+                  href={`${
+                    import.meta.env.VITE_BACKEND_URL || "http://localhost:3000"
+                  }${selectedQualification.document}`}
+                  rel="noreferrer"
+                  target="_blank"
+                >
+                  Open qualification document
+                </a>
+              ) : (
+                <span className={styles.metaItem}>
+                  No qualification document uploaded.
+                </span>
+              )}
+            </div>
+          </article>
+
+          <article className={styles.listCard}>
+            <h2 className={styles.cardTitle}>Review note</h2>
+            <label className={styles.formField}>
+              <span className={styles.fieldLabel}>Qualification note</span>
+              <textarea
+                className={styles.textarea}
+                onChange={(event) => setReviewNote(event.target.value)}
+                rows={6}
+                value={reviewNote}
+              />
+            </label>
+
+            <div className={styles.actionRow}>
+              <button
+                className={styles.secondaryButton}
+                disabled={savingDecision}
+                onClick={handleSaveNoteOnly}
+                type="button"
+              >
+                {savingDecision ? "Saving..." : "Save note only"}
+              </button>
+              <button
+                className={styles.secondaryButton}
+                disabled={savingDecision}
+                onClick={() => handleDecision("approved")}
+                type="button"
+              >
+                {savingDecision ? "Saving..." : "Approve"}
+              </button>
+              <button
+                className={styles.dangerButton}
+                disabled={savingDecision}
+                onClick={() => handleDecision("rejected")}
+                type="button"
+              >
+                {savingDecision ? "Saving..." : "Reject"}
+              </button>
+            </div>
+          </article>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <section className={styles.page}>
       <section className={styles.panel}>
@@ -1442,7 +1595,12 @@ export function AdminQualificationsPage() {
           <>
             <div className={styles.listGrid}>
               {qualifications.map((qualification) => (
-                <article className={styles.listCard} key={qualification.id}>
+                <article
+                  className={`${styles.listCard} ${
+                    selectedQualificationId === qualification.id ? styles.selectedCard : ""
+                  }`}
+                  key={qualification.id}
+                >
                   <div className={styles.cardTopRow}>
                     <div>
                       <p className={styles.eyebrow}>Qualification #{qualification.id}</p>
@@ -1478,10 +1636,13 @@ export function AdminQualificationsPage() {
                       type="button"
                     >
                       {selectedQualificationId === qualification.id
-                        ? "Viewing detail"
+                        ? "Hide detail"
                         : "View qualification"}
                     </button>
                   </div>
+
+                  {selectedQualificationId === qualification.id &&
+                    renderSelectedQualificationDetail()}
                 </article>
               ))}
             </div>
@@ -1510,155 +1671,6 @@ export function AdminQualificationsPage() {
         )}
       </section>
 
-      <section className={styles.panel}>
-        <div className={styles.headerRow}>
-          <div className={styles.headerCopy}>
-            <h2 className={styles.sectionTitle}>Qualification detail</h2>
-            <p className={styles.copy}>
-              The selected qualification detail gives the reviewer the candidate
-              context needed to make a decision: personal profile data, resume,
-              uploaded qualification document, and the request note.
-            </p>
-          </div>
-        </div>
-
-        {detailLoading ? (
-          <p className={styles.stateText}>Loading qualification detail...</p>
-        ) : !selectedQualification ? (
-          <p className={styles.copy}>
-            Select a pending qualification from the queue to review it here.
-          </p>
-        ) : (
-          <div className={styles.listGrid}>
-            <article className={styles.listCard}>
-              <div className={styles.cardTopRow}>
-                <div>
-                  <p className={styles.eyebrow}>Candidate</p>
-                  <h2 className={styles.cardTitle}>
-                    {selectedQualification.user.first_name}{" "}
-                    {selectedQualification.user.last_name}
-                  </h2>
-                </div>
-
-                <span
-                  className={`${styles.badge} ${
-                    selectedQualification.status === "submitted"
-                      ? styles.statusSubmitted
-                      : selectedQualification.status === "revised"
-                        ? styles.statusRevised
-                        : styles.statusRejected
-                  }`}
-                >
-                  {selectedQualification.status}
-                </span>
-              </div>
-
-              <div className={styles.metaGrid}>
-                <p className={styles.metaItem}>
-                  <strong>Position type:</strong>{" "}
-                  {selectedQualification.position_type.name}
-                </p>
-                <p className={styles.metaItem}>
-                  <strong>Description:</strong>{" "}
-                  {selectedQualification.position_type.description}
-                </p>
-                <p className={styles.metaItem}>
-                  <strong>Email:</strong> {selectedQualification.user.email}
-                </p>
-                <p className={styles.metaItem}>
-                  <strong>Phone:</strong>{" "}
-                  {selectedQualification.user.phone_number || "Not provided"}
-                </p>
-                <p className={styles.metaItem}>
-                  <strong>Postal address:</strong>{" "}
-                  {selectedQualification.user.postal_address || "Not provided"}
-                </p>
-                <p className={styles.metaItem}>
-                  <strong>Biography:</strong>{" "}
-                  {selectedQualification.user.biography || "No biography provided."}
-                </p>
-              </div>
-            </article>
-
-            <article className={styles.listCard}>
-              <h2 className={styles.cardTitle}>Attached files</h2>
-              <div className={styles.actionRow}>
-                {selectedQualification.user.resume ? (
-                  <a
-                    className={styles.secondaryButton}
-                    href={`${
-                      import.meta.env.VITE_BACKEND_URL || "http://localhost:3000"
-                    }${selectedQualification.user.resume}`}
-                    rel="noreferrer"
-                    target="_blank"
-                  >
-                    Open resume
-                  </a>
-                ) : (
-                  <span className={styles.metaItem}>No resume uploaded.</span>
-                )}
-
-                {selectedQualification.document ? (
-                  <a
-                    className={styles.secondaryButton}
-                    href={`${
-                      import.meta.env.VITE_BACKEND_URL || "http://localhost:3000"
-                    }${selectedQualification.document}`}
-                    rel="noreferrer"
-                    target="_blank"
-                  >
-                    Open qualification document
-                  </a>
-                ) : (
-                  <span className={styles.metaItem}>
-                    No qualification document uploaded.
-                  </span>
-                )}
-              </div>
-            </article>
-
-            <article className={styles.listCard}>
-              <h2 className={styles.cardTitle}>Review note</h2>
-              <label className={styles.formField}>
-                <span className={styles.fieldLabel}>Qualification note</span>
-                <textarea
-                  className={styles.textarea}
-                  onChange={(event) => setReviewNote(event.target.value)}
-                  rows={6}
-                  value={reviewNote}
-                />
-              </label>
-
-              <div className={styles.actionRow}>
-                <button
-                  className={styles.secondaryButton}
-                  disabled={savingDecision}
-                  onClick={handleSaveNoteOnly}
-                  type="button"
-                >
-                  {savingDecision ? "Saving..." : "Save note only"}
-                </button>
-                <button
-                  className={styles.secondaryButton}
-                  disabled={savingDecision}
-                  onClick={() => handleDecision("approved")}
-                  type="button"
-                >
-                  {savingDecision ? "Saving..." : "Approve"}
-                </button>
-                <button
-                  className={styles.dangerButton}
-                  disabled={savingDecision}
-                  onClick={() => handleDecision("rejected")}
-                  type="button"
-                >
-                  {savingDecision ? "Saving..." : "Reject"}
-                </button>
-              </div>
-            </article>
-          </div>
-        )}
-      </section>
     </section>
   );
 }

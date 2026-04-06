@@ -55,6 +55,53 @@ function canScheduleJob(startTime, endTime, now) {
     return startGapMs <= maxAheadMs && startGapMs >= minNegotiationMs;
 }
 
+/* AI CITATION Codex generated: helper added to support server-side sorting for the business jobs list endpoint. */
+/*
+ * This comparator converts each supported sort mode into a comparable value
+ * so GET /businesses/me/jobs can return a stable, user-selected ordering
+ * before pagination slices the result set.
+ */
+function compareBusinessJobListItems(leftJob, rightJob, sort, order) {
+    const direction = order === "desc" ? -1 : 1;
+
+    let leftValue;
+    let rightValue;
+
+    if (sort === "start_time") {
+        leftValue = leftJob.start_time.getTime();
+        rightValue = rightJob.start_time.getTime();
+    } else if (sort === "end_time") {
+        leftValue = leftJob.end_time.getTime();
+        rightValue = rightJob.end_time.getTime();
+    } else if (sort === "salary_min") {
+        leftValue = leftJob.salary_min;
+        rightValue = rightJob.salary_min;
+    } else if (sort === "salary_max") {
+        leftValue = leftJob.salary_max;
+        rightValue = rightJob.salary_max;
+    } else if (sort === "position_type") {
+        leftValue = leftJob.position_type.name.toLowerCase();
+        rightValue = rightJob.position_type.name.toLowerCase();
+    } else if (sort === "status") {
+        leftValue = leftJob.status;
+        rightValue = rightJob.status;
+    } else {
+        leftValue = leftJob.updatedAt.getTime();
+        rightValue = rightJob.updatedAt.getTime();
+    }
+
+    if (typeof leftValue === "string" && typeof rightValue === "string") {
+        const stringComparison = leftValue.localeCompare(rightValue);
+        if (stringComparison !== 0) {
+            return stringComparison * direction;
+        }
+    } else if (leftValue !== rightValue) {
+        return (leftValue - rightValue) * direction;
+    }
+
+    return (leftJob.id - rightJob.id) * direction;
+}
+
 
 router.route("/")
     .post(async (req, res) => {
@@ -416,7 +463,7 @@ router.route("/me/jobs")
         if (req.user.role !== "business") {
             return res.status(403).json({message: "You are not a business"});
         }
-        const {position_type_id, salary_min, salary_max, start_time, end_time, status, page, limit} = req.query;
+        const {position_type_id, salary_min, salary_max, start_time, end_time, status, sort, order, page, limit} = req.query;
         const nPage = parseInt(page) || 1;
         const nLim = parseInt(limit) || 10;
         const skip = (nPage - 1) * nLim;
@@ -470,6 +517,18 @@ router.route("/me/jobs")
                     }
                 }
             }
+        }
+        /* AI CITATION Codex generated: request validation added for the new business job list sorting options. */
+        /* This guard rejects unsupported sort keys early so the endpoint keeps a small, explicit sorting contract. */
+        if (sort !== undefined
+            && sort !== "updated_at"
+            && sort !== "start_time"
+            && sort !== "end_time"
+            && sort !== "salary_min"
+            && sort !== "salary_max"
+            && sort !== "position_type"
+            && sort !== "status") {
+            return res.status(400).json({message: "Invalid sort"});
         }
         for (const s of statuses) {
             if (s !== "open"
@@ -528,8 +587,18 @@ router.route("/me/jobs")
                 start_time: job.startTime,
                 end_time: job.endTime,
                 updatedAt: job.updatedAt
-            }));
-            // .filter(job => statuses.includes(job.status));
+            }))
+            /* AI CITATION Codex generated: derived-status filtering added so business job list status filters apply to the computed job state. */
+            /* We filter after mapping because `jobStatus(job)` is the canonical source for open/expired/filled/canceled/completed in this codebase. */
+            .filter(job => statuses.includes(job.status));
+
+        /* AI CITATION Codex generated: sorting applied after status derivation and before pagination for consistent list ordering. */
+        /* Doing the sort here ensures each page is sliced from the correctly ordered full result set instead of sorting only within one page. */
+        if (sort !== undefined) {
+            filtered.sort((leftJob, rightJob) =>
+                compareBusinessJobListItems(leftJob, rightJob, sort, order)
+            );
+        }
 
         res.status(200).json({
             count: filtered.length,

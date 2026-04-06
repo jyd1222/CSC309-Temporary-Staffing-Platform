@@ -148,6 +148,27 @@ function getFriendlyRegularInterestErrorMessage(error) {
   return backendMessage;
 }
 
+function getFriendlyNegotiationStartErrorMessage(error) {
+  const backendMessage = error?.message || "Failed to start negotiation.";
+
+  if (backendMessage === "Job not available") {
+    return "This job is no longer open for negotiation.";
+  }
+
+  if (backendMessage === "Negotiation alr active") {
+    return (
+      "A different active negotiation already exists for this business or " +
+      "candidate, so a new one cannot start yet."
+    );
+  }
+
+  if (backendMessage === "No mutual interest") {
+    return "Negotiations can only start after both sides have expressed interest.";
+  }
+
+  return backendMessage;
+}
+
 export default function JobDetailPage() {
   const { jobId } = useParams();
   const navigate = useNavigate();
@@ -190,6 +211,7 @@ export default function JobDetailPage() {
   const [regularActionError, setRegularActionError] = useState("");
   const [regularNegotiationStarting, setRegularNegotiationStarting] = useState(false);
   const [markingNoShow, setMarkingNoShow] = useState(false);
+  const negotiationStartAllowed = job?.status === "open";
 
   async function loadJobDetail(options = {}) {
     const { silent = false } = options;
@@ -580,6 +602,11 @@ export default function JobDetailPage() {
   }
 
   async function handleStartNegotiation(interestId) {
+    if (!negotiationStartAllowed) {
+      setCandidateActionError("This job is no longer open for negotiation.");
+      return;
+    }
+
     setNegotiationStartingInterestId(interestId);
     setCandidateActionError("");
     setCandidateActionMessage("");
@@ -594,9 +621,7 @@ export default function JobDetailPage() {
       await api.post("/negotiations", { interest_id: interestId });
       navigate("/negotiations");
     } catch (err) {
-      setCandidateActionError(
-        err.message || "Failed to start negotiation for this mutual interest."
-      );
+      setCandidateActionError(getFriendlyNegotiationStartErrorMessage(err));
     } finally {
       setNegotiationStartingInterestId(null);
     }
@@ -659,6 +684,11 @@ export default function JobDetailPage() {
       return;
     }
 
+    if (!negotiationStartAllowed) {
+      setRegularActionError("This job is no longer open for negotiation.");
+      return;
+    }
+
     setRegularNegotiationStarting(true);
     setRegularActionError("");
     setRegularActionMessage("");
@@ -669,9 +699,7 @@ export default function JobDetailPage() {
       });
       navigate("/negotiations");
     } catch (err) {
-      setRegularActionError(
-        err.message || "Failed to start negotiation for the mutual interest."
-      );
+      setRegularActionError(getFriendlyNegotiationStartErrorMessage(err));
     } finally {
       setRegularNegotiationStarting(false);
     }
@@ -1213,7 +1241,10 @@ export default function JobDetailPage() {
                     {interest.mutual && (
                       <button
                         className={styles.primaryButton}
-                        disabled={negotiationStartingInterestId === interest.interest_id}
+                        disabled={
+                          negotiationStartingInterestId === interest.interest_id ||
+                          !negotiationStartAllowed
+                        }
                         onClick={() => handleStartNegotiation(interest.interest_id)}
                         type="button"
                       >
@@ -1341,7 +1372,7 @@ export default function JobDetailPage() {
                   {regularInterestState.mutual && (
                     <button
                       className={styles.primaryButton}
-                      disabled={regularNegotiationStarting}
+                      disabled={regularNegotiationStarting || !negotiationStartAllowed}
                       onClick={handleRegularStartNegotiation}
                       type="button"
                     >

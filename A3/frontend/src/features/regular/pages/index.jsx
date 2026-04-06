@@ -1524,7 +1524,6 @@ export function RegularQualificationsPage() {
   const [qualificationCount, setQualificationCount] = useState(0);
   const [qualificationPage, setQualificationPage] = useState(1);
   const [selectedQualification, setSelectedQualification] = useState(null);
-  const [selectedPositionTypeId, setSelectedPositionTypeId] = useState(null);
   const [createNotesByPositionType, setCreateNotesByPositionType] = useState({});
   const [qualificationForm, setQualificationForm] = useState({
     note: "",
@@ -1532,6 +1531,7 @@ export function RegularQualificationsPage() {
   });
   const [loading, setLoading] = useState(true);
   const [detailLoading, setDetailLoading] = useState(false);
+  const [detailLoadingQualificationId, setDetailLoadingQualificationId] = useState(null);
   const [creatingPositionTypeId, setCreatingPositionTypeId] = useState(null);
   const [savingQualification, setSavingQualification] = useState(false);
   const [uploadingDocument, setUploadingDocument] = useState(false);
@@ -1589,13 +1589,13 @@ export function RegularQualificationsPage() {
 
   async function loadQualificationDetail(qualificationId) {
     setDetailLoading(true);
+    setDetailLoadingQualificationId(qualificationId);
     setError("");
     setMessage("");
 
     try {
       const data = await api.get(`/qualifications/${qualificationId}`);
       setSelectedQualification(data);
-      setSelectedPositionTypeId(data.position_type.id);
       setQualificationForm({
         note: data.note || "",
         status: "",
@@ -1604,6 +1604,7 @@ export function RegularQualificationsPage() {
       setError(getFriendlyQualificationErrorMessage(err));
     } finally {
       setDetailLoading(false);
+      setDetailLoadingQualificationId(null);
     }
   }
 
@@ -1789,6 +1790,135 @@ export function RegularQualificationsPage() {
     return [];
   }
 
+  async function toggleQualificationDetail(qualificationId) {
+    if (selectedQualification?.id === qualificationId) {
+      setSelectedQualification(null);
+      setQualificationForm({
+        note: "",
+        status: "",
+      });
+      return;
+    }
+
+    await loadQualificationDetail(qualificationId);
+  }
+
+  function renderInlineQualificationDetail() {
+    if (detailLoading) {
+      return (
+        <div className={styles.inlineDetailPanel}>
+          <p className={styles.stateText}>Loading qualification detail...</p>
+        </div>
+      );
+    }
+
+    if (!selectedQualification) {
+      return null;
+    }
+
+    return (
+      <div className={styles.inlineDetailPanel}>
+        <form className={styles.editForm} onSubmit={handleSaveQualification}>
+          <div className={styles.summaryGrid}>
+            <article className={styles.infoCard}>
+              <h3 className={styles.cardTitle}>
+                {selectedQualification.position_type.name}
+              </h3>
+              <p className={styles.metaItem}>
+                <strong>Status:</strong>{" "}
+                <span
+                  className={`${styles.badge} ${getQualificationStatusClassName(
+                    selectedQualification.status
+                  )}`}
+                >
+                  {selectedQualification.status}
+                </span>
+              </p>
+              <p className={styles.metaItem}>
+                <strong>Last updated:</strong>{" "}
+                {formatDateTime(selectedQualification.updatedAt)}
+              </p>
+              <p className={styles.metaItem}>
+                <strong>Description:</strong>{" "}
+                {selectedQualification.position_type.description}
+              </p>
+            </article>
+
+            <article className={styles.infoCard}>
+              <h3 className={styles.cardTitle}>Supporting document</h3>
+              <div className={styles.formField}>
+                <span className={styles.fieldLabel}>Replace document</span>
+                <input
+                  accept="application/pdf"
+                  className={styles.input}
+                  disabled={uploadingDocument}
+                  onChange={handleQualificationDocumentUpload}
+                  type="file"
+                />
+                <p className={styles.helperText}>Accepted format: PDF.</p>
+              </div>
+              <div className={styles.actionRow}>
+                {selectedQualification.document ? (
+                  <a
+                    className={styles.linkButton}
+                    href={`${
+                      import.meta.env.VITE_BACKEND_URL || "http://localhost:3000"
+                    }${selectedQualification.document}`}
+                    rel="noreferrer"
+                    target="_blank"
+                  >
+                    Open current qualification document
+                  </a>
+                ) : (
+                  <span className={styles.copy}>No qualification document uploaded yet.</span>
+                )}
+              </div>
+            </article>
+          </div>
+
+          <label className={styles.formField}>
+            <span className={styles.fieldLabel}>Qualification note</span>
+            <textarea
+              className={styles.textarea}
+              disabled={savingQualification}
+              onChange={updateQualificationForm("note")}
+              value={qualificationForm.note}
+            />
+          </label>
+
+          <label className={styles.formField}>
+            <span className={styles.fieldLabel}>Next transition</span>
+            <select
+              className={styles.select}
+              disabled={savingQualification}
+              onChange={updateQualificationForm("status")}
+              value={qualificationForm.status}
+            >
+              <option value="">Keep current status</option>
+              {availableTransitionsForStatus(selectedQualification.status).map(
+                (transition) => (
+                  <option key={transition.value} value={transition.value}>
+                    {transition.label}
+                  </option>
+                )
+              )}
+            </select>
+          </label>
+
+          <div className={styles.actionRow}>
+            <button
+              className={styles.primaryButton}
+              disabled={savingQualification}
+              type="submit"
+            >
+              {savingQualification ? "Saving..." : "Save qualification"}
+            </button>
+          </div>
+        </form>
+      </div>
+    );
+  }
+
   if (loading) {
     return (
       <section className={styles.panel}>
@@ -1857,12 +1987,19 @@ export function RegularQualificationsPage() {
                     <div className={styles.actionRow}>
                       <button
                         className={styles.secondaryButton}
-                        onClick={() => loadQualificationDetail(qualification.id)}
+                        onClick={() => toggleQualificationDetail(qualification.id)}
                         type="button"
                       >
-                        View qualification detail
+                        {detailLoadingQualificationId === qualification.id
+                          ? "Loading detail..."
+                          : selectedQualification?.id === qualification.id
+                            ? "Hide qualification detail"
+                            : "View qualification detail"}
                       </button>
                     </div>
+
+                    {selectedQualification?.id === qualification.id &&
+                      renderInlineQualificationDetail()}
                   </>
                 ) : (
                   <>
@@ -1920,125 +2057,6 @@ export function RegularQualificationsPage() {
       <section className={styles.panel}>
         <div className={styles.headerRow}>
           <div className={styles.headerCopy}>
-            <h2 className={styles.sectionTitle}>Qualification detail</h2>
-            <p className={styles.copy}>
-              The detail panel shows the currently selected qualification
-              request, including its note, optional document, and whichever
-              next status transition is allowed by the backend state machine.
-            </p>
-          </div>
-        </div>
-
-        {detailLoading ? (
-          <p className={styles.stateText}>Loading qualification detail...</p>
-        ) : !selectedQualification ? (
-          <p className={styles.copy}>
-            Select or create a qualification request to inspect its detail here.
-          </p>
-        ) : (
-          <form className={styles.editForm} onSubmit={handleSaveQualification}>
-            <div className={styles.summaryGrid}>
-              <article className={styles.infoCard}>
-                <h3 className={styles.cardTitle}>
-                  {selectedQualification.position_type.name}
-                </h3>
-                <p className={styles.metaItem}>
-                  <strong>Status:</strong>{" "}
-                  <span
-                    className={`${styles.badge} ${getQualificationStatusClassName(
-                      selectedQualification.status
-                    )}`}
-                  >
-                    {selectedQualification.status}
-                  </span>
-                </p>
-                <p className={styles.metaItem}>
-                  <strong>Last updated:</strong>{" "}
-                  {formatDateTime(selectedQualification.updatedAt)}
-                </p>
-                <p className={styles.metaItem}>
-                  <strong>Description:</strong>{" "}
-                  {selectedQualification.position_type.description}
-                </p>
-              </article>
-
-              <article className={styles.infoCard}>
-                <h3 className={styles.cardTitle}>Supporting document</h3>
-                <div className={styles.formField}>
-                  <span className={styles.fieldLabel}>Replace document</span>
-                  <input
-                    accept="application/pdf"
-                    className={styles.input}
-                    disabled={uploadingDocument}
-                    onChange={handleQualificationDocumentUpload}
-                    type="file"
-                  />
-                  <p className={styles.helperText}>Accepted format: PDF.</p>
-                </div>
-                <div className={styles.actionRow}>
-                  {selectedQualification.document ? (
-                    <a
-                      className={styles.linkButton}
-                      href={`${
-                        import.meta.env.VITE_BACKEND_URL || "http://localhost:3000"
-                      }${selectedQualification.document}`}
-                      rel="noreferrer"
-                      target="_blank"
-                    >
-                      Open current qualification document
-                    </a>
-                  ) : (
-                    <span className={styles.copy}>No qualification document uploaded yet.</span>
-                  )}
-                </div>
-              </article>
-            </div>
-
-            <label className={styles.formField}>
-              <span className={styles.fieldLabel}>Qualification note</span>
-              <textarea
-                className={styles.textarea}
-                disabled={savingQualification}
-                onChange={updateQualificationForm("note")}
-                value={qualificationForm.note}
-              />
-            </label>
-
-            <label className={styles.formField}>
-              <span className={styles.fieldLabel}>Next transition</span>
-              <select
-                className={styles.select}
-                disabled={savingQualification}
-                onChange={updateQualificationForm("status")}
-                value={qualificationForm.status}
-              >
-                <option value="">Keep current status</option>
-                {availableTransitionsForStatus(selectedQualification.status).map(
-                  (transition) => (
-                    <option key={transition.value} value={transition.value}>
-                      {transition.label}
-                    </option>
-                  )
-                )}
-              </select>
-            </label>
-
-            <div className={styles.actionRow}>
-              <button
-                className={styles.primaryButton}
-                disabled={savingQualification}
-                type="submit"
-              >
-                {savingQualification ? "Saving..." : "Save qualification"}
-              </button>
-            </div>
-          </form>
-        )}
-      </section>
-
-      <section className={styles.panel}>
-        <div className={styles.headerRow}>
-          <div className={styles.headerCopy}>
             <h2 className={styles.sectionTitle}>My qualification requests</h2>
             <p className={styles.copy}>
               All qualification requests you have created, including their current
@@ -2073,10 +2091,14 @@ export function RegularQualificationsPage() {
                 <div className={styles.actionRow}>
                   <button
                     className={styles.secondaryButton}
-                    onClick={() => loadQualificationDetail(qual.id)}
+                    onClick={() => toggleQualificationDetail(qual.id)}
                     type="button"
                   >
-                    View detail
+                    {detailLoadingQualificationId === qual.id
+                      ? "Loading detail..."
+                      : selectedQualification?.id === qual.id
+                        ? "Hide detail"
+                        : "View detail"}
                   </button>
                 </div>
               </article>

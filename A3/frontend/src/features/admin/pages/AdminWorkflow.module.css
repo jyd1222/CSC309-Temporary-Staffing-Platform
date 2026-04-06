@@ -113,6 +113,19 @@
   background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
 }
 
+.selectedCard {
+  border-color: #b6cbe6;
+  box-shadow: 0 0 0 1px rgba(102, 145, 196, 0.18);
+}
+
+.inlineDetailPanel {
+  display: grid;
+  gap: 1rem;
+  margin-top: 0.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid #dbe6f1;
+}
+
 .cardTopRow {
   display: flex;
   justify-content: space-between;
