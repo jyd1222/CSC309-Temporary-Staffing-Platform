@@ -8,3 +8,8 @@
 # 7. To start frontend server, run: npm run dev from the frontend dir.
 
 # Windows users might need to use npm.cmd
+
+# To deploy the website on Railway:
+# Set up a new repo (private) and create a railway project for both your /frontend and /backend directories separately.
+# Configure build commands for backend and frontend that match the above LOCAL deployment to ensure prisma client generation, migration and database seeding.
+# Other minutiae can be referred to through Tutorial 11's instructions.
